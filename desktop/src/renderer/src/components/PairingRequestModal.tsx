@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function PairingRequestModal({ request }: Props) {
-  const { removePendingRequest, device } = useStore()
+  const { removePendingRequest } = useStore()
   const api = useApi()
   const [rememberDevice, setRememberDevice] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -17,19 +17,7 @@ export default function PairingRequestModal({ request }: Props) {
   async function handleApprove() {
     setLoading(true)
     try {
-      const password = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10)
-
-      await window.api.rustdesk.setPassword(password)
-      await window.api.rustdesk.startServer()
-
-      await api.approveConnection(
-        request.requestId,
-        rememberDevice,
-        password,
-        request.clientName,
-        ''
-      )
-
+      await api.approveConnection(request.requestId, rememberDevice, request.clientName)
       removePendingRequest(request.requestId)
     } catch (err) {
       console.error('Approve failed:', err)
@@ -105,8 +93,8 @@ export default function PairingRequestModal({ request }: Props) {
           <div className="rounded-lg bg-slate-800/30 border border-slate-700/50 p-3 flex gap-2">
             <Shield className="h-4 w-4 text-brand-400 mt-0.5 flex-shrink-0" />
             <p className="text-xs text-slate-400">
-              Approving will start a RustDesk session. The remote user will have full control of your screen.
-              You can disconnect at any time from the Active Sessions panel.
+              Approving grants this device access to your screen. Remote streaming will be established
+              automatically. You can disconnect at any time from the Active Sessions panel.
             </p>
           </div>
         </div>
@@ -130,7 +118,7 @@ export default function PairingRequestModal({ request }: Props) {
             ) : (
               <Check className="h-4 w-4" />
             )}
-            {loading ? 'Starting...' : 'Approve'}
+            {loading ? 'Approving...' : 'Approve'}
           </button>
         </div>
       </div>

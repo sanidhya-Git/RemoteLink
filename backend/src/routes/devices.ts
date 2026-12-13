@@ -11,7 +11,6 @@ const router = Router()
 
 const registerSchema = z.object({
   name: z.string().min(1).max(64).trim(),
-  rustdeskId: z.string().min(1).max(32).trim(),
   platform: z.string().default('windows'),
 })
 
@@ -22,25 +21,16 @@ router.post('/register', async (req: Request, res: Response) => {
     return
   }
 
-  const { name, rustdeskId, platform } = result.data
+  const { name, platform } = result.data
 
   const rawToken = uuidv4() + '-' + uuidv4()
   const tokenHash = await bcrypt.hash(rawToken, 12)
 
-  const existing = await prisma.device.findUnique({ where: { rustdeskId } })
-  let device
+  const device = await prisma.device.create({
+    data: { name, platform, tokenHash },
+  })
 
-  if (existing) {
-    device = await prisma.device.update({
-      where: { id: existing.id },
-      data: { name, platform, tokenHash, lastSeenAt: new Date() },
-    })
-  } else {
-    device = await prisma.device.create({
-      data: { name, rustdeskId, platform, tokenHash },
-    })
-    await logAudit(device.id, 'device_registered', `Device "${name}" registered`, req.ip)
-  }
+  await logAudit(device.id, 'device_registered', `Device "${name}" registered`, req.ip)
 
   const jwtToken = jwt.sign(
     { deviceId: device.id },
@@ -54,7 +44,6 @@ router.post('/register', async (req: Request, res: Response) => {
       device: {
         id: device.id,
         name: device.name,
-        rustdeskId: device.rustdeskId,
         platform: device.platform,
         createdAt: device.createdAt.toISOString(),
         lastSeenAt: device.lastSeenAt?.toISOString() ?? null,
@@ -70,7 +59,6 @@ router.get('/me', requireAuth, async (req: AuthenticatedRequest, res: Response) 
     select: {
       id: true,
       name: true,
-      rustdeskId: true,
       platform: true,
       unattendedAccess: true,
       createdAt: true,
@@ -113,7 +101,6 @@ router.patch('/me', requireAuth, async (req: AuthenticatedRequest, res: Response
     select: {
       id: true,
       name: true,
-      rustdeskId: true,
       platform: true,
       unattendedAccess: true,
       createdAt: true,

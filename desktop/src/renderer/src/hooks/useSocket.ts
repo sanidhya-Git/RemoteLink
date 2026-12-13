@@ -28,23 +28,20 @@ export function useSocket() {
     }) as AppSocket
 
     socket.on('connect', () => {
-      console.log('Connected to RemoteLink server')
       setConnectedToServer(true)
     })
 
     socket.on('disconnect', () => {
-      console.log('Disconnected from RemoteLink server')
       setConnectedToServer(false)
     })
 
     socket.on('pairing:new_request', (request) => {
-      console.log('New pairing request:', request)
       addPendingRequest(request)
     })
 
-    socket.on('pairing:approved', (info) => {
-      console.log('Pairing approved, launching RustDesk connection')
-      window.api.rustdesk.connect(info.rustdeskHostId, info.rustdeskPassword, info.serverHost)
+    socket.on('pairing:approved', ({ sessionId }) => {
+      console.log('Pairing approved, session:', sessionId)
+      // Phase 3 will initiate WebRTC signaling here
     })
 
     socket.on('pairing:rejected', ({ requestId }) => {

@@ -36,21 +36,15 @@ export function useApi() {
 
     generatePairingCode: () =>
       request<GeneratePairingCodeResponse>('/api/pairing/generate', { method: 'POST' }),
-    requestConnection: (code: string, clientName: string, clientRustdeskId: string) =>
+    requestConnection: (code: string, clientName: string) =>
       request<RequestConnectionResponse>('/api/pairing/request', {
         method: 'POST',
-        body: JSON.stringify({ code, clientName, clientRustdeskId }),
+        body: JSON.stringify({ code, clientName }),
       }),
-    approveConnection: (
-      requestId: string,
-      rememberDevice: boolean,
-      rustdeskPassword: string,
-      clientName: string,
-      clientRustdeskId: string
-    ) =>
+    approveConnection: (requestId: string, rememberDevice: boolean, clientName?: string) =>
       request('/api/pairing/approve', {
         method: 'POST',
-        body: JSON.stringify({ requestId, rememberDevice, rustdeskPassword, clientName, clientRustdeskId }),
+        body: JSON.stringify({ requestId, rememberDevice, clientName }),
       }),
     rejectConnection: (requestId: string) =>
       request('/api/pairing/reject', { method: 'POST', body: JSON.stringify({ requestId }) }),

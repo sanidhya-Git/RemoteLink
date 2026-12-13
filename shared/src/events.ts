@@ -1,8 +1,8 @@
-import type { PairingRequest, ConnectionInfo, Session, AuthorizedDevice } from './types'
+import type { PairingRequest, Session } from './types'
 
 export interface ServerToClientEvents {
   'pairing:new_request': (request: PairingRequest) => void
-  'pairing:approved': (info: ConnectionInfo) => void
+  'pairing:approved': (data: { sessionId: string }) => void
   'pairing:rejected': (data: { requestId: string; reason?: string }) => void
   'pairing:expired': (data: { requestId: string }) => void
   'session:started': (session: Pick<Session, 'id' | 'hostId' | 'clientId' | 'startedAt'>) => void

@@ -1,13 +1,10 @@
 import { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, dialog } from 'electron'
-import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import { RustDeskManager } from './rustdesk'
 import { CredentialStore } from './credentials'
 import { createWindow } from './window'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
-let rustdesk: RustDeskManager | null = null
 let credentials: CredentialStore | null = null
 
 app.whenReady().then(async () => {
@@ -18,7 +15,6 @@ app.whenReady().then(async () => {
   })
 
   credentials = new CredentialStore()
-  rustdesk = new RustDeskManager()
 
   mainWindow = createWindow()
 
@@ -36,12 +32,8 @@ app.whenReady().then(async () => {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
-    rustdesk?.cleanup()
+    app.quit()
   }
-})
-
-app.on('before-quit', () => {
-  rustdesk?.cleanup()
 })
 
 function setupTray() {
@@ -60,64 +52,6 @@ function setupTray() {
 }
 
 function setupIpcHandlers() {
-  ipcMain.handle('rustdesk:get-id', async () => {
-    try {
-      const id = await rustdesk!.getId()
-      return { success: true, data: id }
-    } catch (err) {
-      return { success: false, error: String(err) }
-    }
-  })
-
-  ipcMain.handle('rustdesk:start-server', async () => {
-    try {
-      await rustdesk!.startServer()
-      return { success: true }
-    } catch (err) {
-      return { success: false, error: String(err) }
-    }
-  })
-
-  ipcMain.handle('rustdesk:set-password', async (_event, password: string) => {
-    try {
-      await rustdesk!.setPassword(password)
-      return { success: true }
-    } catch (err) {
-      return { success: false, error: String(err) }
-    }
-  })
-
-  ipcMain.handle('rustdesk:connect', async (_event, hostId: string, password: string, serverHost: string) => {
-    try {
-      await rustdesk!.connect(hostId, password, serverHost)
-      return { success: true }
-    } catch (err) {
-      return { success: false, error: String(err) }
-    }
-  })
-
-  ipcMain.handle('rustdesk:configure-server', async (_event, serverHost: string) => {
-    try {
-      await rustdesk!.configureServer(serverHost)
-      return { success: true }
-    } catch (err) {
-      return { success: false, error: String(err) }
-    }
-  })
-
-  ipcMain.handle('rustdesk:is-installed', async () => {
-    return { success: true, data: await rustdesk!.isInstalled() }
-  })
-
-  ipcMain.handle('rustdesk:get-path', () => {
-    return { success: true, data: rustdesk!.getExecutablePath() }
-  })
-
-  ipcMain.handle('rustdesk:set-path', (_event, path: string) => {
-    rustdesk!.setExecutablePath(path)
-    return { success: true }
-  })
-
   ipcMain.handle('credentials:save', async (_event, key: string, value: string) => {
     try {
       await credentials!.save(key, value)
@@ -147,8 +81,7 @@ function setupIpcHandlers() {
 
   ipcMain.handle('dialog:open-file', async () => {
     const result = await dialog.showOpenDialog(mainWindow!, {
-      title: 'Select RustDesk Executable',
-      filters: [{ name: 'Executables', extensions: ['exe'] }],
+      title: 'Select File',
       properties: ['openFile'],
     })
     return { success: true, data: result.filePaths[0] ?? null }

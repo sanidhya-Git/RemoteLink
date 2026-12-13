@@ -48,7 +48,6 @@ router.post('/generate', requireAuth, async (req: AuthenticatedRequest, res: Res
 const requestSchema = z.object({
   code: z.string().length(6).regex(/^\d{6}$/),
   clientName: z.string().min(1).max(64).trim(),
-  clientRustdeskId: z.string().min(1).max(32).trim(),
 })
 
 router.post('/request', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
@@ -58,7 +57,7 @@ router.post('/request', requireAuth, async (req: AuthenticatedRequest, res: Resp
     return
   }
 
-  const { code, clientName, clientRustdeskId } = result.data
+  const { code, clientName } = result.data
   const clientId = req.device!.id
 
   const pairingCode = await prisma.pairingCode.findUnique({ where: { code } })
@@ -105,9 +104,7 @@ router.post('/request', requireAuth, async (req: AuthenticatedRequest, res: Resp
 const approveSchema = z.object({
   requestId: z.string(),
   rememberDevice: z.boolean().default(false),
-  rustdeskPassword: z.string().min(6),
-  clientName: z.string().min(1).max(64).trim(),
-  clientRustdeskId: z.string().min(1).max(32).trim(),
+  clientName: z.string().min(1).max(64).trim().optional(),
 })
 
 router.post('/approve', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
@@ -117,12 +114,12 @@ router.post('/approve', requireAuth, async (req: AuthenticatedRequest, res: Resp
     return
   }
 
-  const { requestId, rememberDevice, rustdeskPassword, clientName, clientRustdeskId } = result.data
+  const { requestId, rememberDevice, clientName } = result.data
   const hostId = req.device!.id
 
   const pairingRequest = await prisma.pairingRequest.findUnique({
     where: { id: requestId },
-    include: { pairingCode: true },
+    include: { pairingCode: true, client: { select: { name: true } } },
   })
 
   if (!pairingRequest || pairingRequest.pairingCode.hostId !== hostId) {
@@ -135,21 +132,15 @@ router.post('/approve', requireAuth, async (req: AuthenticatedRequest, res: Resp
     return
   }
 
+  const resolvedClientName = clientName || pairingRequest.client.name
+
   const session = await prisma.session.create({
     data: { hostId, clientId: pairingRequest.clientId, status: 'active' },
   })
 
-  // Store connection info so web clients can retrieve it via GET /status/:requestId
-  // instead of relying on the Socket.IO push (which requires a persistent server).
   await prisma.pairingRequest.update({
     where: { id: requestId },
-    data: {
-      status: 'approved',
-      resolvedAt: new Date(),
-      connectionHostId: req.device!.rustdeskId,
-      connectionPass: rustdeskPassword,
-      connectionServer: process.env.RUSTDESK_SERVER_HOST || '',
-    },
+    data: { status: 'approved', resolvedAt: new Date() },
   })
 
   await prisma.pairingCode.update({
@@ -163,31 +154,26 @@ router.post('/approve', requireAuth, async (req: AuthenticatedRequest, res: Resp
       create: {
         hostId,
         clientId: pairingRequest.clientId,
-        clientName,
-        clientRustdeskId,
+        clientName: resolvedClientName,
         isActive: true,
         lastConnectedAt: new Date(),
       },
       update: {
         isActive: true,
         revokedAt: null,
-        clientName,
-        clientRustdeskId,
+        clientName: resolvedClientName,
         lastConnectedAt: new Date(),
       },
     })
-    await logAudit(hostId, 'authorization_granted', `Authorized "${clientName}"`, req.ip)
+    await logAudit(hostId, 'authorization_granted', `Authorized "${resolvedClientName}"`, req.ip)
   }
 
-  await logAudit(hostId, 'pairing_approved', `Approved connection from "${clientName}"`, req.ip)
+  await logAudit(hostId, 'pairing_approved', `Approved connection from "${resolvedClientName}"`, req.ip)
   await logAudit(pairingRequest.clientId, 'pairing_approved', `Connection approved by host`, req.ip)
 
   const io = getSocketServer()
   io.to(`device:${pairingRequest.clientId}`).emit('pairing:approved', {
-    rustdeskHostId: req.device!.rustdeskId,
-    rustdeskPassword,
     sessionId: session.id,
-    serverHost: process.env.RUSTDESK_SERVER_HOST || 'localhost',
   })
 
   res.json({ success: true, data: { sessionId: session.id } })
@@ -258,9 +244,6 @@ router.get('/pending', requireAuth, async (req: AuthenticatedRequest, res: Respo
   })
 })
 
-// Polling endpoint for web clients that cannot receive Socket.IO push events.
-// Returns the current status of a pairing request and, once approved, the
-// RustDesk connection info needed to launch the session.
 router.get('/status/:requestId', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   const { requestId } = req.params
   const clientId = req.device!.id
@@ -274,17 +257,7 @@ router.get('/status/:requestId', requireAuth, async (req: AuthenticatedRequest, 
     return
   }
 
-  const response: Record<string, unknown> = { status: pairingRequest.status }
-
-  if (pairingRequest.status === 'approved' && pairingRequest.connectionHostId) {
-    response.connectionInfo = {
-      rustdeskHostId: pairingRequest.connectionHostId,
-      rustdeskPassword: pairingRequest.connectionPass,
-      serverHost: pairingRequest.connectionServer,
-    }
-  }
-
-  res.json({ success: true, data: response })
+  res.json({ success: true, data: { status: pairingRequest.status } })
 })
 
 export default router

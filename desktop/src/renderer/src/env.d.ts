@@ -6,16 +6,6 @@
 type ApiResult<T = void> = { success: boolean; data?: T; error?: string }
 
 type API = {
-  rustdesk: {
-    isInstalled: () => Promise<ApiResult<boolean>>
-    getId: () => Promise<ApiResult<string>>
-    startServer: () => Promise<ApiResult>
-    setPassword: (password: string) => Promise<ApiResult>
-    connect: (hostId: string, password: string, serverHost: string) => Promise<ApiResult>
-    configureServer: (serverHost: string) => Promise<ApiResult>
-    getPath: () => Promise<ApiResult<string>>
-    setPath: (path: string) => Promise<ApiResult>
-  }
   credentials: {
     save: (key: string, value: string) => Promise<ApiResult>
     load: (key: string) => Promise<ApiResult<string | null>>

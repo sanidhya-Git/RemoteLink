@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Monitor, RefreshCw, Copy, Hash, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { Monitor, RefreshCw, Copy, Hash } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useApi } from '../hooks/useApi'
 import type { GeneratePairingCodeResponse } from '@remotelink/shared'
 
 export default function MyDevices() {
-  const { device, rustdeskInstalled } = useStore()
+  const { device } = useStore()
   const api = useApi()
   const [pairingCode, setPairingCode] = useState<GeneratePairingCodeResponse | null>(null)
   const [timeLeft, setTimeLeft] = useState(0)
   const [generating, setGenerating] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [serverStarted, setServerStarted] = useState(false)
-  const [startingServer, setStartingServer] = useState(false)
 
   useEffect(() => {
     if (!pairingCode) return
@@ -44,16 +42,6 @@ export default function MyDevices() {
     }
   }
 
-  async function startRustDeskServer() {
-    setStartingServer(true)
-    try {
-      const result = await window.api.rustdesk.startServer()
-      if (result.success) setServerStarted(true)
-    } finally {
-      setStartingServer(false)
-    }
-  }
-
   function copyCode() {
     if (pairingCode) {
       navigator.clipboard.writeText(pairingCode.code)
@@ -79,18 +67,6 @@ export default function MyDevices() {
         <p className="text-sm text-slate-400">Manage this device and generate pairing codes</p>
       </div>
 
-      {!rustdeskInstalled && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex gap-3">
-          <AlertTriangle className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-medium text-amber-300">RustDesk not detected</p>
-            <p className="text-xs text-amber-400/80 mt-1">
-              Install RustDesk to enable remote desktop. Without it, only the pairing flow works.
-            </p>
-          </div>
-        </div>
-      )}
-
       <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
         <div className="flex items-center gap-4 mb-5">
           <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-brand-500/20">
@@ -102,10 +78,10 @@ export default function MyDevices() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-5">
+        <div className="grid grid-cols-2 gap-3">
           <div className="rounded-lg bg-slate-800 p-3">
-            <p className="text-xs text-slate-500 mb-1">RustDesk ID</p>
-            <p className="text-sm font-mono font-medium text-slate-200">{device?.rustdeskId}</p>
+            <p className="text-xs text-slate-500 mb-1">Device ID</p>
+            <p className="text-sm font-mono font-medium text-slate-200 truncate">{device?.id.slice(0, 12)}...</p>
           </div>
           <div className="rounded-lg bg-slate-800 p-3">
             <p className="text-xs text-slate-500 mb-1">Platform</p>
@@ -123,31 +99,6 @@ export default function MyDevices() {
               {device?.lastSeenAt ? new Date(device.lastSeenAt).toLocaleDateString() : 'Just now'}
             </p>
           </div>
-        </div>
-
-        <div className="flex gap-2">
-          <button
-            onClick={startRustDeskServer}
-            disabled={startingServer || serverStarted}
-            className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm text-slate-300 hover:bg-slate-700 transition-colors disabled:opacity-50"
-          >
-            {serverStarted ? (
-              <>
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                Server Running
-              </>
-            ) : startingServer ? (
-              <>
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-400 border-t-transparent" />
-                Starting...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="h-4 w-4" />
-                Start RustDesk Server
-              </>
-            )}
-          </button>
         </div>
       </div>
 

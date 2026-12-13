@@ -4,7 +4,6 @@ import type { Device, Session, AuthorizedDevice, PairingRequest } from '@remotel
 
 interface Settings {
   backendUrl: string
-  rustdeskServerHost: string
   deviceName: string
   autoStart: boolean
 }
@@ -17,7 +16,6 @@ interface AppState {
   pendingRequests: PairingRequest[]
   authorizedDevices: AuthorizedDevice[]
   isConnectedToServer: boolean
-  rustdeskInstalled: boolean | null
 
   setDevice: (device: Device | null) => void
   setToken: (token: string | null) => void
@@ -28,7 +26,6 @@ interface AppState {
   setAuthorizedDevices: (devices: AuthorizedDevice[]) => void
   removeAuthorizedDevice: (id: string) => void
   setConnectedToServer: (connected: boolean) => void
-  setRustdeskInstalled: (installed: boolean) => void
   logout: () => void
 }
 
@@ -39,7 +36,6 @@ export const useStore = create<AppState>()(
       token: null,
       settings: {
         backendUrl: import.meta.env.VITE_BACKEND_URL || 'http://localhost:3001',
-        rustdeskServerHost: 'localhost',
         deviceName: '',
         autoStart: false,
       },
@@ -47,7 +43,6 @@ export const useStore = create<AppState>()(
       pendingRequests: [],
       authorizedDevices: [],
       isConnectedToServer: false,
-      rustdeskInstalled: null,
 
       setDevice: (device) => set({ device }),
       setToken: (token) => set({ token }),
@@ -68,7 +63,6 @@ export const useStore = create<AppState>()(
           authorizedDevices: state.authorizedDevices.filter((d) => d.id !== id),
         })),
       setConnectedToServer: (isConnectedToServer) => set({ isConnectedToServer }),
-      setRustdeskInstalled: (rustdeskInstalled) => set({ rustdeskInstalled }),
       logout: () => set({ device: null, token: null }),
     }),
     {

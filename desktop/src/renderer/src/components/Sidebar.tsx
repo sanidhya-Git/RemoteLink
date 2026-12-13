@@ -56,7 +56,7 @@ export default function Sidebar() {
       <div className="border-t border-slate-800 p-3">
         <div className="mb-2 rounded-md bg-slate-800 p-2.5">
           <p className="truncate text-xs font-medium text-slate-200">{device?.name}</p>
-          <p className="truncate text-[10px] text-slate-500">ID: {device?.rustdeskId}</p>
+          <p className="truncate text-[10px] text-slate-500">ID: {device?.id.slice(0, 8)}</p>
         </div>
         <button
           onClick={logout}

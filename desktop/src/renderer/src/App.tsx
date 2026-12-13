@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { useStore } from './store/useStore'
 import { useSocket } from './hooks/useSocket'
-import { useApi } from './hooks/useApi'
 import TitleBar from './components/TitleBar'
 import Sidebar from './components/Sidebar'
 import PairingRequestModal from './components/PairingRequestModal'
@@ -16,33 +14,9 @@ import Settings from './pages/Settings'
 import Setup from './pages/Setup'
 
 export default function App() {
-  const { token, device, pendingRequests, setRustdeskInstalled } = useStore()
-  const [appReady, setAppReady] = useState(false)
-  const navigate = useNavigate()
+  const { token, device, pendingRequests } = useStore()
 
   useSocket()
-
-  useEffect(() => {
-    async function init() {
-      const result = await window.api.rustdesk.isInstalled()
-      setRustdeskInstalled(result.data ?? false)
-      setAppReady(true)
-    }
-    init()
-  }, [])
-
-  if (!appReady) {
-    return (
-      <div className="flex h-full items-center justify-center bg-slate-950">
-        <div className="text-center">
-          <div className="mb-4 flex justify-center">
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-brand-600 border-t-transparent" />
-          </div>
-          <p className="text-slate-400">Starting RemoteLink...</p>
-        </div>
-      </div>
-    )
-  }
 
   if (!token || !device) {
     return (

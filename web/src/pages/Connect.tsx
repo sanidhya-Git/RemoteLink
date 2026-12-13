@@ -1,16 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
-import { Cable, ArrowRight, Loader2, CheckCircle2, XCircle, Clock, Copy, ExternalLink } from 'lucide-react'
+import { Cable, ArrowRight, Loader2, CheckCircle2, XCircle, Clock } from 'lucide-react'
 import { useStore } from '@renderer/store/useStore'
 import { useApi } from '@renderer/hooks/useApi'
 import type { PairingStatusResponse } from '@remotelink/shared'
 
 type Status = 'idle' | 'requesting' | 'waiting' | 'approved' | 'rejected' | 'error'
-
-interface ConnectionInfo {
-  rustdeskHostId: string
-  rustdeskPassword: string
-  serverHost: string
-}
 
 export default function Connect() {
   const { device } = useStore()
@@ -19,11 +13,8 @@ export default function Connect() {
   const [status, setStatus] = useState<Status>('idle')
   const [errorMsg, setErrorMsg] = useState('')
   const [requestId, setRequestId] = useState<string | null>(null)
-  const [connectionInfo, setConnectionInfo] = useState<ConnectionInfo | null>(null)
-  const [copied, setCopied] = useState<'id' | 'pass' | null>(null)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  // Poll for approval while waiting
   useEffect(() => {
     if (status !== 'waiting' || !requestId) return
 
@@ -33,8 +24,7 @@ export default function Connect() {
         if (!result.success || !result.data) return
 
         const data = result.data as PairingStatusResponse
-        if (data.status === 'approved' && data.connectionInfo) {
-          setConnectionInfo(data.connectionInfo)
+        if (data.status === 'approved') {
           setStatus('approved')
         } else if (data.status === 'rejected') {
           setStatus('rejected')
@@ -62,7 +52,7 @@ export default function Connect() {
     setErrorMsg('')
 
     try {
-      const result = await api.requestConnection(trimmed, device!.name, device!.rustdeskId || 'web-client')
+      const result = await api.requestConnection(trimmed, device!.name)
 
       if (!result.success) {
         setErrorMsg(result.error || 'Failed to send connection request')
@@ -89,16 +79,7 @@ export default function Connect() {
     setStatus('idle')
     setErrorMsg('')
     setRequestId(null)
-    setConnectionInfo(null)
     if (pollRef.current) clearInterval(pollRef.current)
-  }
-
-  async function copyToClipboard(text: string, field: 'id' | 'pass') {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(field)
-      setTimeout(() => setCopied(null), 2000)
-    } catch {}
   }
 
   return (
@@ -151,7 +132,7 @@ export default function Connect() {
                 <li>Ask the host to open RemoteLink → My Devices → Generate Pairing Code</li>
                 <li>Enter the 6-digit code shown on their screen</li>
                 <li>The host must approve your connection request</li>
-                <li>You will receive their RustDesk ID and password to connect manually</li>
+                <li>Remote screen sharing will begin automatically</li>
               </ol>
             </div>
           </div>
@@ -180,66 +161,13 @@ export default function Connect() {
               Cancel
             </button>
           </div>
-        ) : status === 'approved' && connectionInfo ? (
-          <div className="py-6 space-y-6">
-            <div className="text-center space-y-2">
-              <CheckCircle2 className="h-14 w-14 text-emerald-400 mx-auto" />
-              <p className="font-medium text-slate-200">Connection approved!</p>
-              <p className="text-sm text-slate-400">
-                Open RustDesk and connect using the credentials below
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <div className="rounded-lg border border-slate-700 bg-slate-800 p-4">
-                <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-medium text-slate-400">Host RustDesk ID</p>
-                  <button
-                    onClick={() => copyToClipboard(connectionInfo.rustdeskHostId, 'id')}
-                    className="flex items-center gap-1 text-[10px] text-slate-500 hover:text-slate-300 transition-colors"
-                  >
-                    <Copy className="h-3 w-3" />
-                    {copied === 'id' ? 'Copied!' : 'Copy'}
-                  </button>
-                </div>
-                <p className="text-xl font-mono font-bold text-slate-100 tracking-wider">
-                  {connectionInfo.rustdeskHostId}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-slate-700 bg-slate-800 p-4">
-                <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-medium text-slate-400">One-time Password</p>
-                  <button
-                    onClick={() => copyToClipboard(connectionInfo.rustdeskPassword, 'pass')}
-                    className="flex items-center gap-1 text-[10px] text-slate-500 hover:text-slate-300 transition-colors"
-                  >
-                    <Copy className="h-3 w-3" />
-                    {copied === 'pass' ? 'Copied!' : 'Copy'}
-                  </button>
-                </div>
-                <p className="text-xl font-mono font-bold text-slate-100 tracking-wider">
-                  {connectionInfo.rustdeskPassword}
-                </p>
-              </div>
-
-              {connectionInfo.serverHost && (
-                <div className="rounded-lg border border-slate-700/50 bg-slate-800/50 p-3">
-                  <p className="text-xs text-slate-500">
-                    RustDesk server: <span className="text-slate-400">{connectionInfo.serverHost}</span>
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={() => window.api.shell.openExternal('rustdesk://')}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-3 text-sm font-medium text-white hover:bg-brand-500 transition-colors"
-            >
-              <ExternalLink className="h-4 w-4" />
-              Open RustDesk
-            </button>
-
+        ) : status === 'approved' ? (
+          <div className="py-12 text-center space-y-4">
+            <CheckCircle2 className="h-16 w-16 text-emerald-400 mx-auto" />
+            <p className="font-medium text-slate-200">Connection approved!</p>
+            <p className="text-sm text-slate-400">
+              Remote screen sharing session is being established...
+            </p>
             <button
               onClick={reset}
               className="w-full text-xs text-slate-500 hover:text-slate-400 transition-colors"

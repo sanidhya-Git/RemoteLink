@@ -137,7 +137,7 @@ export default function AuthorizedDevices() {
                   <div>
                     <p className="font-medium text-slate-100">{device.clientName}</p>
                     <p className="text-xs text-slate-500">
-                      RustDesk ID: {device.clientRustdeskId}
+                      {device.clientId.slice(0, 8)}...
                     </p>
                   </div>
                 </div>

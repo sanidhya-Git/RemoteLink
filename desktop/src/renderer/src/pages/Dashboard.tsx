@@ -120,10 +120,6 @@ export default function Dashboard() {
             </div>
             <div className="rounded-lg bg-slate-800 p-3 space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-xs text-slate-500">RustDesk ID</span>
-                <span className="text-xs font-mono text-slate-300">{device?.rustdeskId}</span>
-              </div>
-              <div className="flex justify-between">
                 <span className="text-xs text-slate-500">Device ID</span>
                 <span className="text-xs font-mono text-slate-300">{device?.id.slice(0, 12)}...</span>
               </div>

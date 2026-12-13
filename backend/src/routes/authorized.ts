@@ -20,7 +20,6 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
       hostId: d.hostId,
       clientId: d.clientId,
       clientName: d.clientName,
-      clientRustdeskId: d.clientRustdeskId,
       isActive: d.isActive,
       createdAt: d.createdAt.toISOString(),
       revokedAt: d.revokedAt?.toISOString() ?? null,

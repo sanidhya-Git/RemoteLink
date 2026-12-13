@@ -23,10 +23,7 @@ export default function Connect() {
     setErrorMsg('')
 
     try {
-      const rustdeskResult = await window.api.rustdesk.getId()
-      const clientRustdeskId = rustdeskResult.data || device?.rustdeskId || 'unknown'
-
-      const result = await api.requestConnection(trimmed, device!.name, clientRustdeskId)
+      const result = await api.requestConnection(trimmed, device!.name)
 
       if (!result.success) {
         setErrorMsg(result.error || 'Failed to send connection request')
@@ -103,7 +100,7 @@ export default function Connect() {
                 <li>Ask the host to open RemoteLink → My Devices → Generate Pairing Code</li>
                 <li>Enter the 6-digit code shown on their screen</li>
                 <li>The host must approve your connection request</li>
-                <li>RustDesk will open automatically and establish the connection</li>
+                <li>Remote screen sharing will begin automatically</li>
               </ol>
             </div>
           </div>
@@ -124,9 +121,6 @@ export default function Connect() {
             <p className="text-sm text-slate-400">
               The host will see a notification to approve your request
             </p>
-            <p className="text-xs text-slate-500">
-              Once approved, RustDesk will launch automatically
-            </p>
             <button
               onClick={reset}
               className="text-xs text-slate-500 hover:text-slate-400 transition-colors"
@@ -138,7 +132,7 @@ export default function Connect() {
           <div className="py-12 text-center space-y-4">
             <CheckCircle2 className="h-16 w-16 text-emerald-400 mx-auto" />
             <p className="font-medium text-slate-200">Connection approved!</p>
-            <p className="text-sm text-slate-400">RustDesk is launching the remote session...</p>
+            <p className="text-sm text-slate-400">Remote streaming session is being established...</p>
             <button
               onClick={reset}
               className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm text-slate-300 hover:bg-slate-700 transition-colors"

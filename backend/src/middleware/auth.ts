@@ -6,7 +6,6 @@ export interface AuthenticatedRequest extends Request {
   device?: {
     id: string
     name: string
-    rustdeskId: string
   }
 }
 
@@ -30,7 +29,7 @@ export async function requireAuth(
 
     const device = await prisma.device.findUnique({
       where: { id: payload.deviceId },
-      select: { id: true, name: true, rustdeskId: true },
+      select: { id: true, name: true },
     })
 
     if (!device) {

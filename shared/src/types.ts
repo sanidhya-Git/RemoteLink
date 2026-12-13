@@ -1,7 +1,6 @@
 export interface Device {
   id: string
   name: string
-  rustdeskId: string
   platform: string
   createdAt: string
   lastSeenAt: string | null
@@ -21,7 +20,6 @@ export interface AuthorizedDevice {
   hostId: string
   clientId: string
   clientName: string
-  clientRustdeskId: string
   isActive: boolean
   createdAt: string
   revokedAt: string | null
@@ -73,13 +71,6 @@ export interface PairingRequest {
   requestedAt: string
 }
 
-export interface ConnectionInfo {
-  rustdeskHostId: string
-  rustdeskPassword: string
-  sessionId: string
-  serverHost: string
-}
-
 export interface ApiResponse<T = void> {
   success: boolean
   data?: T
@@ -88,7 +79,6 @@ export interface ApiResponse<T = void> {
 
 export interface RegisterDeviceRequest {
   name: string
-  rustdeskId: string
   platform: string
 }
 
@@ -105,7 +95,6 @@ export interface GeneratePairingCodeResponse {
 export interface RequestConnectionRequest {
   code: string
   clientName: string
-  clientRustdeskId: string
 }
 
 export interface RequestConnectionResponse {
@@ -115,17 +104,11 @@ export interface RequestConnectionResponse {
 
 export interface PairingStatusResponse {
   status: 'pending' | 'approved' | 'rejected'
-  connectionInfo?: {
-    rustdeskHostId: string
-    rustdeskPassword: string
-    serverHost: string
-  }
 }
 
 export interface ApproveConnectionRequest {
   requestId: string
   rememberDevice: boolean
-  rustdeskPassword: string
 }
 
 export interface DashboardStats {
