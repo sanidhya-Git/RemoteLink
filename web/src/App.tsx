@@ -4,6 +4,7 @@ import Box from '@mui/material/Box'
 import { useStore } from '@renderer/store/useStore'
 import { useSocket } from '@renderer/hooks/useSocket'
 import Sidebar from '@renderer/components/Sidebar'
+import PairingRequestModal from '@renderer/components/PairingRequestModal'
 import Dashboard from '@renderer/pages/Dashboard'
 import MyDevices from '@renderer/pages/MyDevices'
 import AuthorizedDevices from '@renderer/pages/AuthorizedDevices'
@@ -15,7 +16,7 @@ import Settings from './pages/Settings'
 import RemoteDesktop from './pages/RemoteDesktop'
 
 export default function App() {
-  const { token, device, pendingNavigation, setPendingNavigation } = useStore()
+  const { token, device, pendingRequests, pendingNavigation, setPendingNavigation } = useStore()
   const navigate = useNavigate()
   useSocket()
 
@@ -28,7 +29,7 @@ export default function App() {
 
   if (!token || !device) {
     return (
-      <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+      <Box sx={{ height: '100vh', bgcolor: 'background.default' }}>
         <Routes>
           <Route path="/setup" element={<Setup />} />
           <Route path="*" element={<Navigate to="/setup" replace />} />
@@ -38,7 +39,7 @@ export default function App() {
   }
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
+    <Box sx={{ display: 'flex', height: '100vh', bgcolor: 'background.default' }}>
       <Sidebar />
       <Box component="main" sx={{ flex: 1, overflowY: 'auto' }}>
         <Routes>
@@ -53,6 +54,10 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Box>
+
+      {pendingRequests.map((req) => (
+        <PairingRequestModal key={req.requestId} request={req} />
+      ))}
     </Box>
   )
 }
