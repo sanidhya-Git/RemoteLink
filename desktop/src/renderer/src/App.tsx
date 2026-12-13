@@ -5,6 +5,7 @@ import { useSocket } from './hooks/useSocket'
 import TitleBar from './components/TitleBar'
 import Sidebar from './components/Sidebar'
 import PairingRequestModal from './components/PairingRequestModal'
+import UpdateNotification from './components/UpdateNotification'
 import Dashboard from './pages/Dashboard'
 import MyDevices from './pages/MyDevices'
 import Connect from './pages/Connect'
@@ -66,6 +67,7 @@ export default function App() {
       {pendingRequests.map((req) => (
         <PairingRequestModal key={req.requestId} request={req} />
       ))}
+      <UpdateNotification />
     </div>
   )
 }

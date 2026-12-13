@@ -1,0 +1,6 @@
+# Used by electron-updater in development mode to avoid hitting GitHub releases.
+# Without this file, autoUpdater throws in dev because there is no published release to query.
+owner: sanidhya-Git
+repo: RemoteLink
+provider: github
+updaterCacheDirName: remotelink-updater

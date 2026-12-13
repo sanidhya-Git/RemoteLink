@@ -1,8 +1,9 @@
 import { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, dialog, desktopCapturer } from 'electron'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { CredentialStore } from './credentials'
 import { createWindow } from './window'
 import * as input from './input'
+import { initUpdater, checkForUpdates, installUpdate } from './updater'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -21,6 +22,7 @@ app.whenReady().then(async () => {
 
   setupIpcHandlers()
   setupTray()
+  initUpdater(mainWindow)
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -155,6 +157,16 @@ function setupIpcHandlers() {
   })
   ipcMain.handle('input:scroll', (_e, x: number, y: number) => {
     input.scrollMouse(x, y)
+    return { success: true }
+  })
+
+  // Auto-updater
+  ipcMain.handle('app:check-for-updates', () => {
+    checkForUpdates()
+    return { success: true }
+  })
+  ipcMain.handle('app:install-update', () => {
+    installUpdate()
     return { success: true }
   })
 }

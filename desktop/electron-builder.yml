@@ -10,16 +10,20 @@ files:
   - '!**/.vscode/*'
   - '!src/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 
+# Unpack native modules (.node files) from the asar archive so they can be loaded
 asarUnpack:
   - resources/**
+  - "**/*.node"
 
 win:
   executableName: RemoteLink
+  # Place icon.ico in desktop/resources/ — electron-builder falls back to a default if absent
   icon: resources/icon.ico
+  requestedExecutionLevel: asInvoker
   target:
     - target: nsis
       arch: x64
@@ -36,5 +40,15 @@ nsis:
   allowToChangeInstallationDirectory: true
   perMachine: false
   runAfterFinish: true
+  # Include extra installer pages for first-run setup (optional)
+  include: resources/installer.nsh
 
+publish:
+  provider: github
+  owner: sanidhya-Git
+  repo: RemoteLink
+  # Release draft — promote to published manually in GitHub Releases
+  releaseType: draft
+
+# Rebuild native modules (keytar, robotjs) against the bundled Electron Node ABI
 npmRebuild: true

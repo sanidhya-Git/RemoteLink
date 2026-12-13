@@ -9,10 +9,12 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "package": "npm run build && electron-builder --win --x64",
-    "package:dir": "npm run build && electron-builder --win --x64 --dir"
+    "package:dir": "npm run build && electron-builder --win --x64 --dir",
+    "release": "npm run build && electron-builder --win --x64 --publish always"
   },
   "dependencies": {
     "@remotelink/shared": "*",
+    "electron-updater": "^6.3.9",
     "keytar": "^7.9.0",
     "robotjs": "^0.6.0",
     "socket.io-client": "^4.8.1"

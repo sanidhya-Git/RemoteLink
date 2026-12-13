@@ -49,6 +49,8 @@ const browserApi = {
 
   app: {
     getVersion: async (): Promise<ApiResult<string>> => ({ success: true, data: '1.0.0-web' }),
+    checkForUpdates: noop,
+    installUpdate: noop,
   },
 
   window: {

@@ -19,6 +19,8 @@ type API = {
   }
   app: {
     getVersion: () => Promise<ApiResult<string>>
+    checkForUpdates: () => Promise<ApiResult>
+    installUpdate: () => Promise<ApiResult>
   }
   window: {
     minimize: () => Promise<ApiResult>
@@ -46,6 +48,8 @@ declare global {
     electron: {
       ipcRenderer: {
         invoke(channel: string, ...args: unknown[]): Promise<unknown>
+        on(channel: string, listener: (...args: unknown[]) => void): void
+        removeListener(channel: string, listener: (...args: unknown[]) => void): void
       }
     }
   }
