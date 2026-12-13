@@ -92,3 +92,18 @@ model AuditLog {
   @@index([deviceId])
   @@index([createdAt])
 }
+
+// WebRTC signaling messages stored in DB so Vercel serverless can relay them
+// without a persistent Socket.IO connection. Peers poll GET /api/signal/:sessionId.
+model Signal {
+  id        String   @id @default(cuid())
+  sessionId String
+  from      String   // 'host' | 'client' — derived server-side from token
+  type      String   // 'ready' | 'offer' | 'answer' | 'ice'
+  payload   String   // JSON string (SDP or ICE candidate)
+  consumed  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([sessionId, from, consumed])
+  @@index([createdAt])
+}

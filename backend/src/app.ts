@@ -7,6 +7,7 @@ import pairingRouter from './routes/pairing'
 import sessionsRouter from './routes/sessions'
 import authorizedRouter from './routes/authorized'
 import auditRouter from './routes/audit'
+import signalRouter from './routes/signal'
 
 export function createApp() {
   const app = express()
@@ -61,6 +62,7 @@ export function createApp() {
   app.use('/api/sessions', sessionsRouter)
   app.use('/api/authorized', authorizedRouter)
   app.use('/api/audit', auditRouter)
+  app.use('/api/signal', signalRouter)
 
   app.get('/api/health', (_req, res) => {
     res.json({ success: true, data: { status: 'ok', timestamp: new Date().toISOString() } })

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Cable, ArrowRight, Loader2, CheckCircle2, XCircle, Clock } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useApi } from '../hooks/useApi'
@@ -8,9 +9,37 @@ type Status = 'idle' | 'requesting' | 'waiting' | 'approved' | 'rejected' | 'err
 export default function Connect() {
   const { device } = useStore()
   const api = useApi()
+  const navigate = useNavigate()
   const [code, setCode] = useState('')
   const [status, setStatus] = useState<Status>('idle')
   const [errorMsg, setErrorMsg] = useState('')
+  const requestIdRef = useRef<string | null>(null)
+
+  // Poll for pairing approval while waiting
+  useEffect(() => {
+    if (status !== 'waiting') return
+    let active = true
+
+    async function poll() {
+      if (!active || !requestIdRef.current) return
+      try {
+        const result = await api.getPairingStatus(requestIdRef.current)
+        if (!active) return
+        if (result.success && result.data) {
+          if (result.data.status === 'approved' && result.data.sessionId) {
+            setStatus('approved')
+            navigate(`/remote-desktop/${result.data.sessionId}?role=client`, { replace: true })
+          } else if (result.data.status === 'rejected') {
+            setStatus('rejected')
+          }
+        }
+      } catch {}
+    }
+
+    poll()
+    const id = setInterval(poll, 3000)
+    return () => { active = false; clearInterval(id) }
+  }, [status])
 
   async function handleConnect() {
     const trimmed = code.replace(/\s/g, '')
@@ -25,12 +54,13 @@ export default function Connect() {
     try {
       const result = await api.requestConnection(trimmed, device!.name)
 
-      if (!result.success) {
+      if (!result.success || !result.data) {
         setErrorMsg(result.error || 'Failed to send connection request')
         setStatus('error')
         return
       }
 
+      requestIdRef.current = result.data.requestId
       setStatus('waiting')
     } catch {
       setErrorMsg('Could not reach the server. Check your connection.')
@@ -48,6 +78,7 @@ export default function Connect() {
     setCode('')
     setStatus('idle')
     setErrorMsg('')
+    requestIdRef.current = null
   }
 
   return (

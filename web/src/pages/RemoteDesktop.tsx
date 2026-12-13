@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import { MonitorOff, Wifi, WifiOff, AlertCircle, Loader2 } from 'lucide-react'
-import { io, Socket } from 'socket.io-client'
-import type { ServerToClientEvents, ClientToServerEvents, IcePayload, SdpPayload } from '@remotelink/shared'
 import { useStore } from '@renderer/store/useStore'
 import { createPeer } from '@renderer/lib/webrtc'
 
-type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>
 type ConnState = 'connecting' | 'connected' | 'disconnected' | 'failed'
 
 type InputMsg =
@@ -18,6 +15,8 @@ type InputMsg =
   | { type: 'keyup'; key: string }
   | { type: 'scroll'; dx: number; dy: number }
 
+type SignalItem = { id: string; type: string; payload: string }
+
 export default function RemoteDesktop() {
   const { sessionId } = useParams<{ sessionId: string }>()
   const navigate = useNavigate()
@@ -28,6 +27,7 @@ export default function RemoteDesktop() {
   const dataChannelRef = useRef<RTCDataChannel | null>(null)
   const hostScreenRef = useRef({ width: 1920, height: 1080 })
   const iceQueueRef = useRef<RTCIceCandidateInit[]>([])
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const [connState, setConnState] = useState<ConnState>('connecting')
   const [error, setError] = useState<string | null>(null)
@@ -39,10 +39,31 @@ export default function RemoteDesktop() {
     return () => clearInterval(id)
   }, [connState])
 
-  function formatTime(secs: number) {
+  function fmt(secs: number) {
     const m = Math.floor(secs / 60)
     const s = secs % 60
     return `${m}:${s.toString().padStart(2, '0')}`
+  }
+
+  async function postSignal(type: string, payload: string) {
+    await fetch(`${settings.backendUrl}/api/signal/${sessionId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ type, payload }),
+    }).catch(() => {})
+  }
+
+  async function getSignals(from: 'host' | 'client'): Promise<SignalItem[]> {
+    try {
+      const res = await fetch(`${settings.backendUrl}/api/signal/${sessionId}?from=${from}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!res.ok) return []
+      const json = await res.json()
+      return (json.data ?? []) as SignalItem[]
+    } catch {
+      return []
+    }
   }
 
   const sendInput = useCallback((msg: InputMsg) => {
@@ -69,8 +90,7 @@ export default function RemoteDesktop() {
   }, [sendInput])
 
   const onMouseUp = useCallback((e: React.MouseEvent<HTMLVideoElement>) => {
-    const btn = e.button === 2 ? 'right' : e.button === 1 ? 'middle' : 'left'
-    sendInput({ type: 'mouseup', button: btn })
+    sendInput({ type: 'mouseup', button: e.button === 2 ? 'right' : e.button === 1 ? 'middle' : 'left' })
   }, [sendInput])
 
   const onKeyDown = useCallback((e: React.KeyboardEvent<HTMLVideoElement>) => {
@@ -102,21 +122,16 @@ export default function RemoteDesktop() {
     if (!sessionId || !token) { navigate('/', { replace: true }); return }
 
     let mounted = true
-
-    // Dedicated signaling socket for this session — non-null, fully typed
-    const sock: AppSocket = io(settings.backendUrl, {
-      auth: { token },
-      reconnection: false,
-    }) as AppSocket
-
     const peer = createPeer()
     peerRef.current = peer
 
     peer.onconnectionstatechange = () => {
       if (!mounted) return
       const s = peer.connectionState
-      if (s === 'connected') setConnState('connected')
-      else if (s === 'disconnected') setConnState('disconnected')
+      if (s === 'connected') {
+        setConnState('connected')
+        if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
+      } else if (s === 'disconnected') setConnState('disconnected')
       else if (s === 'failed') setConnState('failed')
     }
 
@@ -137,55 +152,50 @@ export default function RemoteDesktop() {
 
     peer.onicecandidate = ({ candidate }) => {
       if (candidate) {
-        sock.emit('signal:ice', {
-          sessionId: sessionId!,
-          candidate: { candidate: candidate.candidate, sdpMid: candidate.sdpMid, sdpMLineIndex: candidate.sdpMLineIndex },
-        })
+        postSignal('ice', JSON.stringify({ candidate: candidate.candidate, sdpMid: candidate.sdpMid, sdpMLineIndex: candidate.sdpMLineIndex }))
       }
     }
 
-    const handleOffer = async ({ sessionId: sid, sdp }: { sessionId: string; sdp: SdpPayload }) => {
-      if (sid !== sessionId) return
-      try {
-        await peer.setRemoteDescription(new RTCSessionDescription(sdp as RTCSessionDescriptionInit))
-        await flushIceQueue(peer)
-        const answer = await peer.createAnswer()
-        await peer.setLocalDescription(answer)
-        sock.emit('signal:answer', { sessionId: sessionId!, sdp: { type: answer.type, sdp: answer.sdp! } })
-      } catch (err) {
-        if (mounted) setError(`Answer failed: ${err}`)
-      }
-    }
-
-    const handleIce = async ({ sessionId: sid, candidate }: { sessionId: string; candidate: IcePayload }) => {
-      if (sid !== sessionId || !candidate) return
-      const init = candidate as RTCIceCandidateInit
-      if (peer.remoteDescription) {
-        try { await peer.addIceCandidate(new RTCIceCandidate(init)) } catch {}
-      } else {
-        iceQueueRef.current.push(init)
-      }
-    }
-
-    const handleSessionEnded = ({ sessionId: sid }: { sessionId: string }) => {
-      if (sid !== sessionId || !mounted) return
-      setConnState('disconnected')
-      setTimeout(() => navigate('/', { replace: true }), 2000)
-    }
-
-    sock.on('signal:offer', handleOffer)
-    sock.on('signal:ice', handleIce)
-    sock.on('session:ended', handleSessionEnded)
-    sock.emit('signal:join', { sessionId: sessionId! })
+    // Web is always the client role — post ready and wait for host's offer
+    postSignal('ready', '{}').then(() => {
+      pollRef.current = setInterval(async () => {
+        if (!mounted) return
+        const signals = await getSignals('host')
+        for (const sig of signals) {
+          if (sig.type === 'offer') {
+            try {
+              const sdp = JSON.parse(sig.payload) as RTCSessionDescriptionInit
+              await peer.setRemoteDescription(new RTCSessionDescription(sdp))
+              await flushIceQueue(peer)
+              const answer = await peer.createAnswer()
+              await peer.setLocalDescription(answer)
+              await postSignal('answer', JSON.stringify({ type: answer.type, sdp: answer.sdp }))
+            } catch (err) {
+              if (mounted) setError(`Answer failed: ${err}`)
+            }
+          } else if (sig.type === 'ice') {
+            try {
+              const init = JSON.parse(sig.payload) as RTCIceCandidateInit
+              if (peer.remoteDescription) {
+                await peer.addIceCandidate(new RTCIceCandidate(init))
+              } else {
+                iceQueueRef.current.push(init)
+              }
+            } catch {}
+          }
+        }
+      }, 400)
+    })
 
     return () => {
       mounted = false
-      sock.disconnect()
+      if (pollRef.current) clearInterval(pollRef.current)
       peer.close()
     }
   }, [sessionId])
 
   function disconnect() {
+    if (pollRef.current) clearInterval(pollRef.current)
     peerRef.current?.close()
     navigate('/', { replace: true })
   }
@@ -217,7 +227,7 @@ export default function RemoteDesktop() {
           )}
           <span className="text-sm font-medium text-slate-200">Remote desktop</span>
           <span className="text-xs text-slate-500">
-            {connState === 'connected' ? `• Live ${formatTime(elapsed)}` : connState === 'connecting' ? '• Connecting…' : '• Session ended'}
+            {connState === 'connected' ? `• Live ${fmt(elapsed)}` : connState === 'connecting' ? '• Connecting…' : '• Session ended'}
           </span>
         </div>
         <button onClick={disconnect}
