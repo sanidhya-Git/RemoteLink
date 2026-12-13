@@ -1,4 +1,4 @@
-import express from 'express'
+import express, { NextFunction, Request, Response } from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
@@ -70,6 +70,15 @@ export function createApp() {
 
   app.use((_req, res) => {
     res.status(404).json({ success: false, error: 'Not found' })
+  })
+
+  // Global error handler — catches sync throws and next(err) calls from route handlers.
+  // Express 4 async handlers that throw unhandled rejections bypass this; routes should
+  // wrap awaits in try/catch and call next(err).
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('[API error]', err)
+    res.status(500).json({ success: false, error: 'Internal server error' })
   })
 
   return app

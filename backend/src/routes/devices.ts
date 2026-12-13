@@ -14,43 +14,47 @@ const registerSchema = z.object({
   platform: z.string().default('windows'),
 })
 
-router.post('/register', async (req: Request, res: Response) => {
-  const result = registerSchema.safeParse(req.body)
-  if (!result.success) {
-    res.status(400).json({ success: false, error: result.error.issues[0].message })
-    return
-  }
+router.post('/register', async (req: Request, res: Response, next) => {
+  try {
+    const result = registerSchema.safeParse(req.body)
+    if (!result.success) {
+      res.status(400).json({ success: false, error: result.error.issues[0].message })
+      return
+    }
 
-  const { name, platform } = result.data
+    const { name, platform } = result.data
 
-  const rawToken = uuidv4() + '-' + uuidv4()
-  const tokenHash = await bcrypt.hash(rawToken, 12)
+    const rawToken = uuidv4() + '-' + uuidv4()
+    const tokenHash = await bcrypt.hash(rawToken, 12)
 
-  const device = await prisma.device.create({
-    data: { name, platform, tokenHash },
-  })
+    const device = await prisma.device.create({
+      data: { name, platform, tokenHash },
+    })
 
-  await logAudit(device.id, 'device_registered', `Device "${name}" registered`, req.ip)
+    await logAudit(device.id, 'device_registered', `Device "${name}" registered`, req.ip)
 
-  const jwtToken = jwt.sign(
-    { deviceId: device.id },
-    process.env.JWT_SECRET!,
-    { expiresIn: '365d' }
-  )
+    const jwtToken = jwt.sign(
+      { deviceId: device.id },
+      process.env.JWT_SECRET!,
+      { expiresIn: '365d' }
+    )
 
-  res.json({
-    success: true,
-    data: {
-      device: {
-        id: device.id,
-        name: device.name,
-        platform: device.platform,
-        createdAt: device.createdAt.toISOString(),
-        lastSeenAt: device.lastSeenAt?.toISOString() ?? null,
+    res.json({
+      success: true,
+      data: {
+        device: {
+          id: device.id,
+          name: device.name,
+          platform: device.platform,
+          createdAt: device.createdAt.toISOString(),
+          lastSeenAt: device.lastSeenAt?.toISOString() ?? null,
+        },
+        token: jwtToken,
       },
-      token: jwtToken,
-    },
-  })
+    })
+  } catch (err) {
+    next(err)
+  }
 })
 
 router.get('/me', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
