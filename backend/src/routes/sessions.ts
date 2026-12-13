@@ -12,7 +12,7 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
     where: { hostId: req.device!.id },
     include: {
       host: { select: { name: true } },
-      client: { select: { name: true, rustdeskId: true } },
+      client: { select: { name: true } },
     },
     orderBy: { startedAt: 'desc' },
     take: 100,
@@ -64,7 +64,7 @@ router.get('/active', requireAuth, async (req: AuthenticatedRequest, res: Respon
 })
 
 router.post('/:id/end', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const { id } = req.params
+  const id = String(req.params.id)
   const deviceId = req.device!.id
 
   const session = await prisma.session.findUnique({ where: { id } })

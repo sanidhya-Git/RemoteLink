@@ -12,8 +12,14 @@ export function getSocket(): AppSocket | null {
 }
 
 export function useSocket() {
-  const { token, settings, setConnectedToServer, addPendingRequest, removePendingRequest } =
-    useStore()
+  const {
+    token,
+    settings,
+    setConnectedToServer,
+    addPendingRequest,
+    removePendingRequest,
+    setPendingNavigation,
+  } = useStore()
   const initialized = useRef(false)
 
   useEffect(() => {
@@ -40,8 +46,8 @@ export function useSocket() {
     })
 
     socket.on('pairing:approved', ({ sessionId }) => {
-      console.log('Pairing approved, session:', sessionId)
-      // Phase 3 will initiate WebRTC signaling here
+      // Client side: host approved our pairing request — navigate to remote desktop
+      setPendingNavigation(`/remote-desktop/${sessionId}?role=client`)
     })
 
     socket.on('pairing:rejected', ({ requestId }) => {
@@ -49,7 +55,8 @@ export function useSocket() {
     })
 
     socket.on('session:ended', ({ sessionId }) => {
-      console.log('Session ended:', sessionId)
+      console.log('Session ended by remote peer:', sessionId)
+      // The RemoteDesktop page listens to this event directly and handles cleanup
     })
 
     socket.on('authorization:revoked', ({ hostName }) => {

@@ -21,6 +21,19 @@ const api = {
     maximize: () => ipcRenderer.invoke('window:maximize'),
     close: () => ipcRenderer.invoke('window:close'),
   },
+  desktop: {
+    getSources: () => ipcRenderer.invoke('desktop:get-sources'),
+  },
+  input: {
+    mouseMove: (x: number, y: number) => ipcRenderer.invoke('input:mouse-move', x, y),
+    mouseDown: (button: string) => ipcRenderer.invoke('input:mouse-down', button),
+    mouseUp: (button: string) => ipcRenderer.invoke('input:mouse-up', button),
+    mouseClick: (button: string) => ipcRenderer.invoke('input:mouse-click', button),
+    keyTap: (key: string, modifiers: string[]) => ipcRenderer.invoke('input:key-tap', key, modifiers),
+    keyDown: (key: string) => ipcRenderer.invoke('input:key-down', key),
+    keyUp: (key: string) => ipcRenderer.invoke('input:key-up', key),
+    scroll: (x: number, y: number) => ipcRenderer.invoke('input:scroll', x, y),
+  },
 }
 
 if (process.contextIsolated) {

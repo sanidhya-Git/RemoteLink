@@ -104,6 +104,11 @@ export interface RequestConnectionResponse {
 
 export interface PairingStatusResponse {
   status: 'pending' | 'approved' | 'rejected'
+  sessionId?: string | null
+}
+
+export interface ApproveConnectionResponse {
+  sessionId: string
 }
 
 export interface ApproveConnectionRequest {

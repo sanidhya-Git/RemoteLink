@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { useStore } from './store/useStore'
 import { useSocket } from './hooks/useSocket'
 import TitleBar from './components/TitleBar'
@@ -12,11 +13,20 @@ import ActiveSessions from './pages/ActiveSessions'
 import Security from './pages/Security'
 import Settings from './pages/Settings'
 import Setup from './pages/Setup'
+import RemoteDesktop from './pages/RemoteDesktop'
 
 export default function App() {
-  const { token, device, pendingRequests } = useStore()
-
+  const { token, device, pendingRequests, pendingNavigation, setPendingNavigation } = useStore()
+  const navigate = useNavigate()
   useSocket()
+
+  // Consume pending navigation targets set by socket events (e.g. pairing:approved)
+  useEffect(() => {
+    if (pendingNavigation) {
+      navigate(pendingNavigation)
+      setPendingNavigation(null)
+    }
+  }, [pendingNavigation])
 
   if (!token || !device) {
     return (
@@ -46,6 +56,8 @@ export default function App() {
             <Route path="/sessions" element={<ActiveSessions />} />
             <Route path="/security" element={<Security />} />
             <Route path="/settings" element={<Settings />} />
+            {/* RemoteDesktop overlays the full viewport via fixed positioning */}
+            <Route path="/remote-desktop/:sessionId" element={<RemoteDesktop />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

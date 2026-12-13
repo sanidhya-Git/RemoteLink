@@ -1,5 +1,7 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { useStore } from '@renderer/store/useStore'
+import { useSocket } from '@renderer/hooks/useSocket'
 import Sidebar from '@renderer/components/Sidebar'
 import Dashboard from '@renderer/pages/Dashboard'
 import MyDevices from '@renderer/pages/MyDevices'
@@ -10,9 +12,19 @@ import Security from '@renderer/pages/Security'
 import Setup from './pages/Setup'
 import Connect from './pages/Connect'
 import Settings from './pages/Settings'
+import RemoteDesktop from './pages/RemoteDesktop'
 
 export default function App() {
-  const { token, device } = useStore()
+  const { token, device, pendingNavigation, setPendingNavigation } = useStore()
+  const navigate = useNavigate()
+  useSocket()
+
+  useEffect(() => {
+    if (pendingNavigation) {
+      navigate(pendingNavigation)
+      setPendingNavigation(null)
+    }
+  }, [pendingNavigation])
 
   if (!token || !device) {
     return (
@@ -37,6 +49,7 @@ export default function App() {
           <Route path="/sessions" element={<ActiveSessions />} />
           <Route path="/security" element={<Security />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/remote-desktop/:sessionId" element={<RemoteDesktop />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

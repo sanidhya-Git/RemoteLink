@@ -1,7 +1,8 @@
-import { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, dialog } from 'electron'
+import { app, BrowserWindow, ipcMain, shell, Tray, Menu, nativeImage, dialog, desktopCapturer } from 'electron'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { CredentialStore } from './credentials'
 import { createWindow } from './window'
+import * as input from './input'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -102,4 +103,58 @@ function setupIpcHandlers() {
     else mainWindow?.maximize()
   })
   ipcMain.handle('window:close', () => mainWindow?.hide())
+
+  // Screen capture source list (used as fallback; primary path uses setDisplayMediaRequestHandler)
+  ipcMain.handle('desktop:get-sources', async () => {
+    try {
+      const sources = await desktopCapturer.getSources({
+        types: ['screen'],
+        thumbnailSize: { width: 320, height: 180 },
+      })
+      return {
+        success: true,
+        data: sources.map((s) => ({
+          id: s.id,
+          name: s.name,
+          thumbnail: s.thumbnail.toDataURL(),
+        })),
+      }
+    } catch (err) {
+      return { success: false, error: String(err) }
+    }
+  })
+
+  // Input injection — called from renderer during a remote session (host role)
+  ipcMain.handle('input:mouse-move', (_e, x: number, y: number) => {
+    input.mouseMove(x, y)
+    return { success: true }
+  })
+  ipcMain.handle('input:mouse-down', (_e, button: string) => {
+    input.mouseDown(button)
+    return { success: true }
+  })
+  ipcMain.handle('input:mouse-up', (_e, button: string) => {
+    input.mouseUp(button)
+    return { success: true }
+  })
+  ipcMain.handle('input:mouse-click', (_e, button: string) => {
+    input.mouseClick(button)
+    return { success: true }
+  })
+  ipcMain.handle('input:key-tap', (_e, key: string, modifiers: string[]) => {
+    input.keyTap(key, modifiers)
+    return { success: true }
+  })
+  ipcMain.handle('input:key-down', (_e, key: string) => {
+    input.keyDown(key)
+    return { success: true }
+  })
+  ipcMain.handle('input:key-up', (_e, key: string) => {
+    input.keyUp(key)
+    return { success: true }
+  })
+  ipcMain.handle('input:scroll', (_e, x: number, y: number) => {
+    input.scrollMouse(x, y)
+    return { success: true }
+  })
 }

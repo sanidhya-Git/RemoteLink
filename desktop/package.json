@@ -14,12 +14,14 @@
   "dependencies": {
     "@remotelink/shared": "*",
     "keytar": "^7.9.0",
+    "robotjs": "^0.6.0",
     "socket.io-client": "^4.8.1"
   },
   "devDependencies": {
     "@electron-toolkit/preload": "^3.0.1",
     "@electron-toolkit/tsconfig": "^1.0.1",
     "@electron-toolkit/utils": "^3.0.0",
+    "@electron/rebuild": "^3.7.1",
     "@types/node": "^22.9.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

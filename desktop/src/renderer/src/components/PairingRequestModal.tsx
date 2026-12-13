@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Monitor, Check, X, Shield } from 'lucide-react'
-import type { PairingRequest } from '@remotelink/shared'
+import { useNavigate } from 'react-router-dom'
+import type { PairingRequest, ApproveConnectionResponse } from '@remotelink/shared'
 import { useStore } from '../store/useStore'
 import { useApi } from '../hooks/useApi'
 
@@ -11,14 +12,20 @@ interface Props {
 export default function PairingRequestModal({ request }: Props) {
   const { removePendingRequest } = useStore()
   const api = useApi()
+  const navigate = useNavigate()
   const [rememberDevice, setRememberDevice] = useState(false)
   const [loading, setLoading] = useState(false)
 
   async function handleApprove() {
     setLoading(true)
     try {
-      await api.approveConnection(request.requestId, rememberDevice, request.clientName)
+      const result = await api.approveConnection(request.requestId, rememberDevice, request.clientName)
       removePendingRequest(request.requestId)
+      // Navigate to RemoteDesktop as host — screen capture starts there
+      const data = result.data as ApproveConnectionResponse | undefined
+      if (result.success && data?.sessionId) {
+        navigate(`/remote-desktop/${data.sessionId}?role=host`)
+      }
     } catch (err) {
       console.error('Approve failed:', err)
     } finally {

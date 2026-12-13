@@ -16,6 +16,8 @@ interface AppState {
   pendingRequests: PairingRequest[]
   authorizedDevices: AuthorizedDevice[]
   isConnectedToServer: boolean
+  // Pending router navigation set by socket events; consumed and cleared by App
+  pendingNavigation: string | null
 
   setDevice: (device: Device | null) => void
   setToken: (token: string | null) => void
@@ -26,6 +28,7 @@ interface AppState {
   setAuthorizedDevices: (devices: AuthorizedDevice[]) => void
   removeAuthorizedDevice: (id: string) => void
   setConnectedToServer: (connected: boolean) => void
+  setPendingNavigation: (target: string | null) => void
   logout: () => void
 }
 
@@ -43,6 +46,7 @@ export const useStore = create<AppState>()(
       pendingRequests: [],
       authorizedDevices: [],
       isConnectedToServer: false,
+      pendingNavigation: null,
 
       setDevice: (device) => set({ device }),
       setToken: (token) => set({ token }),
@@ -63,6 +67,7 @@ export const useStore = create<AppState>()(
           authorizedDevices: state.authorizedDevices.filter((d) => d.id !== id),
         })),
       setConnectedToServer: (isConnectedToServer) => set({ isConnectedToServer }),
+      setPendingNavigation: (pendingNavigation) => set({ pendingNavigation }),
       logout: () => set({ device: null, token: null }),
     }),
     {

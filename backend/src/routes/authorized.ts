@@ -29,7 +29,7 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: Response) =>
 })
 
 router.delete('/:id', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const { id } = req.params
+  const id = String(req.params.id)
   const hostId = req.device!.id
 
   const auth = await prisma.authorizedDevice.findUnique({

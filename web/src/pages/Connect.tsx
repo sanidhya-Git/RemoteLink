@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Cable, ArrowRight, Loader2, CheckCircle2, XCircle, Clock } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useStore } from '@renderer/store/useStore'
 import { useApi } from '@renderer/hooks/useApi'
 import type { PairingStatusResponse } from '@remotelink/shared'
@@ -9,12 +10,15 @@ type Status = 'idle' | 'requesting' | 'waiting' | 'approved' | 'rejected' | 'err
 export default function Connect() {
   const { device } = useStore()
   const api = useApi()
+  const navigate = useNavigate()
   const [code, setCode] = useState('')
   const [status, setStatus] = useState<Status>('idle')
   const [errorMsg, setErrorMsg] = useState('')
   const [requestId, setRequestId] = useState<string | null>(null)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
+  // Polling fallback — socket-based approval (via useSocket in App) is the primary path.
+  // This handles cases where the socket event was missed or the web socket isn't established yet.
   useEffect(() => {
     if (status !== 'waiting' || !requestId) return
 
@@ -25,7 +29,12 @@ export default function Connect() {
 
         const data = result.data as PairingStatusResponse
         if (data.status === 'approved') {
-          setStatus('approved')
+          if (pollRef.current) clearInterval(pollRef.current)
+          if (data.sessionId) {
+            navigate(`/remote-desktop/${data.sessionId}?role=client`)
+          } else {
+            setStatus('approved')
+          }
         } else if (data.status === 'rejected') {
           setStatus('rejected')
         }

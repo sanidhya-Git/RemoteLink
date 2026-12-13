@@ -96,6 +96,24 @@ export function createSocketServer(httpServer: HttpServer) {
       io!.to(`device:${otherDeviceId}`).emit('session:ended', { sessionId })
     })
 
+    // WebRTC signaling relay — forward each signal to the other peer in the session room
+    socket.on('signal:join', ({ sessionId }) => {
+      socket.join(`session:${sessionId}`)
+      socket.to(`session:${sessionId}`).emit('signal:peer-joined', { sessionId })
+    })
+
+    socket.on('signal:offer', (data) => {
+      socket.to(`session:${data.sessionId}`).emit('signal:offer', data)
+    })
+
+    socket.on('signal:answer', (data) => {
+      socket.to(`session:${data.sessionId}`).emit('signal:answer', data)
+    })
+
+    socket.on('signal:ice', (data) => {
+      socket.to(`session:${data.sessionId}`).emit('signal:ice', data)
+    })
+
     socket.on('disconnect', () => {
       console.log(`Device disconnected: ${deviceName} (${deviceId})`)
     })

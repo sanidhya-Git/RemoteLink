@@ -8,6 +8,7 @@
  *  - Credentials  → localStorage (token survives page reload)
  *  - Window controls → no-ops
  *  - shell.openExternal → window.open
+ *  - desktop/input → not available in browser
  */
 
 type ApiResult<T = undefined> = T extends undefined
@@ -54,6 +55,27 @@ const browserApi = {
     minimize: noop,
     maximize: noop,
     close: noop,
+  },
+
+  // Screen capture is not available in a browser context
+  desktop: {
+    getSources: async (): Promise<ApiResult<Array<{ id: string; name: string; thumbnail: string }>>> => ({
+      success: false,
+      error: 'Screen capture not available in browser',
+      data: [],
+    }),
+  },
+
+  // Input injection is not available in a browser context
+  input: {
+    mouseMove: noop,
+    mouseDown: noop,
+    mouseUp: noop,
+    mouseClick: noop,
+    keyTap: noop,
+    keyDown: noop,
+    keyUp: noop,
+    scroll: noop,
   },
 }
 

@@ -245,11 +245,12 @@ router.get('/pending', requireAuth, async (req: AuthenticatedRequest, res: Respo
 })
 
 router.get('/status/:requestId', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const { requestId } = req.params
+  const requestId = String(req.params.requestId)
   const clientId = req.device!.id
 
   const pairingRequest = await prisma.pairingRequest.findUnique({
     where: { id: requestId },
+    include: { pairingCode: true },
   })
 
   if (!pairingRequest || pairingRequest.clientId !== clientId) {
@@ -257,7 +258,21 @@ router.get('/status/:requestId', requireAuth, async (req: AuthenticatedRequest, 
     return
   }
 
-  res.json({ success: true, data: { status: pairingRequest.status } })
+  let sessionId: string | null = null
+  if (pairingRequest.status === 'approved') {
+    const session = await prisma.session.findFirst({
+      where: {
+        hostId: pairingRequest.pairingCode.hostId,
+        clientId: pairingRequest.clientId,
+        status: 'active',
+      },
+      orderBy: { startedAt: 'desc' },
+      select: { id: true },
+    })
+    sessionId = session?.id ?? null
+  }
+
+  res.json({ success: true, data: { status: pairingRequest.status, sessionId } })
 })
 
 export default router

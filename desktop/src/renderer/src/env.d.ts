@@ -25,6 +25,19 @@ type API = {
     maximize: () => Promise<ApiResult>
     close: () => Promise<ApiResult>
   }
+  desktop: {
+    getSources: () => Promise<ApiResult<Array<{ id: string; name: string; thumbnail: string }>>>
+  }
+  input: {
+    mouseMove: (x: number, y: number) => Promise<ApiResult>
+    mouseDown: (button: string) => Promise<ApiResult>
+    mouseUp: (button: string) => Promise<ApiResult>
+    mouseClick: (button: string) => Promise<ApiResult>
+    keyTap: (key: string, modifiers: string[]) => Promise<ApiResult>
+    keyDown: (key: string) => Promise<ApiResult>
+    keyUp: (key: string) => Promise<ApiResult>
+    scroll: (x: number, y: number) => Promise<ApiResult>
+  }
 }
 
 declare global {

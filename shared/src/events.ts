@@ -1,5 +1,9 @@
 import type { PairingRequest, Session } from './types'
 
+// Plain types for SDP/ICE (avoid importing DOM types in shared/backend)
+export type SdpPayload = { type: string; sdp: string }
+export type IcePayload = { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null } | null
+
 export interface ServerToClientEvents {
   'pairing:new_request': (request: PairingRequest) => void
   'pairing:approved': (data: { sessionId: string }) => void
@@ -10,6 +14,11 @@ export interface ServerToClientEvents {
   'authorization:revoked': (data: { authorizationId: string; hostName: string }) => void
   'device:status': (data: { deviceId: string; online: boolean }) => void
   'error': (data: { code: string; message: string }) => void
+  // WebRTC signaling relay
+  'signal:peer-joined': (data: { sessionId: string }) => void
+  'signal:offer': (data: { sessionId: string; sdp: SdpPayload }) => void
+  'signal:answer': (data: { sessionId: string; sdp: SdpPayload }) => void
+  'signal:ice': (data: { sessionId: string; candidate: IcePayload }) => void
 }
 
 export interface ClientToServerEvents {
@@ -17,6 +26,11 @@ export interface ClientToServerEvents {
   'pairing:respond': (data: { requestId: string; approved: boolean }) => void
   'session:end': (data: { sessionId: string }) => void
   'ping': () => void
+  // WebRTC signaling
+  'signal:join': (data: { sessionId: string }) => void
+  'signal:offer': (data: { sessionId: string; sdp: SdpPayload }) => void
+  'signal:answer': (data: { sessionId: string; sdp: SdpPayload }) => void
+  'signal:ice': (data: { sessionId: string; candidate: IcePayload }) => void
 }
 
 export interface InterServerEvents {
