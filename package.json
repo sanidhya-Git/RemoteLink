@@ -22,6 +22,9 @@
     "db:studio": "npm -w backend run db:studio",
     "postinstall": "npm run build:shared"
   },
+  "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "4.70.2"
+  },
   "devDependencies": {
     "@vercel/node": "^3.2.26",
     "concurrently": "^8.2.2"
