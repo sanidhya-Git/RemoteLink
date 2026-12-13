@@ -41,7 +41,7 @@ export function createApp() {
   // Global rate limiter — shared across all /api routes
   const limiter = rateLimit({
     windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000'),
-    max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '100'),
+    max: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '2000'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, error: 'Too many requests, please slow down.' },
@@ -53,8 +53,10 @@ export function createApp() {
   // with concurrency. This is a known serverless limitation — documented in DEPLOYMENT.md.
   const pairingLimiter = rateLimit({
     windowMs: 60_000,
-    max: parseInt(process.env.PAIRING_RATE_LIMIT_MAX || '10'),
-    message: { success: false, error: 'Too many pairing attempts.' },
+    max: parseInt(process.env.PAIRING_RATE_LIMIT_MAX || '50'),
+    message: { success: false, error: 'Too many pairing attempts, please wait a moment.' },
+    standardHeaders: true,
+    legacyHeaders: false,
   })
 
   app.use('/api/devices', devicesRouter)

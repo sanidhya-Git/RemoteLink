@@ -101,7 +101,7 @@ export default function MyDevices() {
               { label: 'Registered', value: device?.createdAt ? new Date(device.createdAt).toLocaleDateString() : '—' },
               { label: 'Last Active', value: device?.lastSeenAt ? new Date(device.lastSeenAt).toLocaleDateString() : 'Just now' },
             ].map(({ label, value, mono }) => (
-              <Grid item xs={6} key={label}>
+              <Grid size={6} key={label}>
                 <Box sx={{ bgcolor: 'rgba(255,255,255,0.03)', borderRadius: 1, p: 1.25, border: '1px solid #1e1e1e' }}>
                   <Typography sx={{ fontSize: '0.625rem', color: 'text.disabled', mb: 0.25 }}>{label}</Typography>
                   <Typography

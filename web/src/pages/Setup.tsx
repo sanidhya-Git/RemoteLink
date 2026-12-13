@@ -32,7 +32,6 @@ export default function Setup() {
         setError(result.error || 'Registration failed')
         return
       }
-      await window.api.credentials.save('deviceToken', result.data.token)
       setToken(result.data.token)
       setDevice(result.data.device)
     } catch {
