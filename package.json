@@ -17,7 +17,7 @@
     "build:backend": "npm -w backend run build",
     "build:desktop": "npm -w desktop run build",
     "build:web": "npm -w web run build",
-    "build:vercel": "npm run build:shared && npm run build:web",
+    "build:vercel": "npm run build:shared && npm run db:generate && npm run build:web",
     "db:migrate": "npm -w backend run db:migrate",
     "db:generate": "npm -w backend run db:generate",
     "db:studio": "npm -w backend run db:studio",

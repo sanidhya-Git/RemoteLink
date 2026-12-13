@@ -1,0 +1,12 @@
+# Electron desktop app — has native deps (keytar, electron) that fail on Linux.
+# Vercel only deploys the web frontend (web/dist) and the API serverless function (api/).
+desktop/
+
+# Local dev databases
+backend/prisma/*.db
+backend/prisma/*.db-journal
+backend/prisma/*.db-wal
+
+# Compiled outputs that are regenerated during the Vercel build
+backend/dist/
+shared/dist/
