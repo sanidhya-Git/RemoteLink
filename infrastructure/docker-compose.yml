@@ -1,0 +1,57 @@
+version: '3.9'
+
+services:
+  hbbs:
+    image: rustdesk/rustdesk-server:latest
+    command: hbbs
+    ports:
+      - "21115:21115"
+      - "21116:21116"
+      - "21116:21116/udp"
+      - "21118:21118"
+    volumes:
+      - rustdesk-data:/root
+    networks:
+      - remotelink
+    restart: unless-stopped
+    depends_on:
+      - hbbr
+
+  hbbr:
+    image: rustdesk/rustdesk-server:latest
+    command: hbbr
+    ports:
+      - "21117:21117"
+      - "21119:21119"
+    volumes:
+      - rustdesk-data:/root
+    networks:
+      - remotelink
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - DATABASE_URL=file:/data/remotelink.db
+      - JWT_SECRET=${JWT_SECRET}
+      - RUSTDESK_SERVER_HOST=${SERVER_HOST}
+      - CORS_ORIGIN=${CORS_ORIGIN}
+    volumes:
+      - backend-data:/data
+    networks:
+      - remotelink
+    restart: unless-stopped
+
+volumes:
+  rustdesk-data:
+  backend-data:
+
+networks:
+  remotelink:
+    driver: bridge

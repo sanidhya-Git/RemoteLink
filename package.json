@@ -1,0 +1,30 @@
+{
+  "name": "remotelink",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "backend",
+    "desktop",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n backend,desktop -c cyan,magenta \"npm run dev:backend\" \"npm run dev:desktop\"",
+    "dev:backend": "npm -w backend run dev",
+    "dev:desktop": "npm -w desktop run dev",
+    "dev:web": "npm -w web run dev",
+    "build:shared": "npm -w shared run build",
+    "build:backend": "npm -w backend run build",
+    "build:desktop": "npm -w desktop run build",
+    "build:web": "npm -w web run build",
+    "build:vercel": "npm run build:shared && npm run build:web",
+    "db:migrate": "npm -w backend run db:migrate",
+    "db:generate": "npm -w backend run db:generate",
+    "db:studio": "npm -w backend run db:studio",
+    "postinstall": "npm run build:shared"
+  },
+  "devDependencies": {
+    "@vercel/node": "^3.2.26",
+    "concurrently": "^8.2.2"
+  }
+}

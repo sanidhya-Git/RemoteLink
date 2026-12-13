@@ -1,0 +1,115 @@
+# ─── Dependencies ────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ─── Environment / secrets ───────────────────────────────────────────────────
+# Actual secret files — NEVER commit these
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+backend/.env
+desktop/.env
+desktop/.env.production
+web/.env
+web/.env.local
+.enc.example
+
+# .env.example IS committed — it is the public template with no real secrets
+
+# ─── Build outputs ───────────────────────────────────────────────────────────
+dist/
+dist-electron/
+out/
+build/
+web/dist/
+backend/dist/
+shared/dist/
+
+# Electron builder outputs
+desktop/release/
+desktop/dist/
+desktop/out/
+
+# TypeScript incremental build info
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# ─── Prisma ──────────────────────────────────────────────────────────────────
+# Local SQLite dev database (not used in production — Neon handles that)
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+backend/prisma/*.db
+backend/prisma/*.db-wal
+backend/prisma/*.db-shm
+
+# ─── Logs ────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ─── Test & coverage ─────────────────────────────────────────────────────────
+coverage/
+*.lcov
+.nyc_output/
+
+# ─── OS files ────────────────────────────────────────────────────────────────
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+
+# ─── Editor / IDE ────────────────────────────────────────────────────────────
+# VS Code (keep .vscode/extensions.json and .vscode/settings.json if you want
+# to share workspace config — otherwise ignore the whole folder)
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+
+# JetBrains (WebStorm, IntelliJ, etc.)
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Vim / Neovim
+*.swp
+*.swo
+Session.vim
+
+# Emacs
+*~
+\#*\#
+
+# ─── Vite / Vitest ───────────────────────────────────────────────────────────
+.vite/
+vite.config.ts.timestamp-*
+
+# ─── Vercel ──────────────────────────────────────────────────────────────────
+.vercel/
+.vercel
+
+# ─── Misc ────────────────────────────────────────────────────────────────────
+# Yarn v2+
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*

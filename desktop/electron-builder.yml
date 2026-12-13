@@ -1,0 +1,40 @@
+appId: com.remotelink.app
+productName: RemoteLink
+copyright: Copyright © 2024 RemoteLink
+
+directories:
+  buildResources: resources
+  output: release
+
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+
+asarUnpack:
+  - resources/**
+
+win:
+  executableName: RemoteLink
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+
+nsis:
+  artifactName: RemoteLink-Setup-${version}.${ext}
+  shortcutName: RemoteLink
+  uninstallDisplayName: RemoteLink
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  installerIcon: resources/icon.ico
+  uninstallerIcon: resources/icon.ico
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  runAfterFinish: true
+
+npmRebuild: true

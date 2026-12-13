@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Device {
+  id               String    @id @default(cuid())
+  name             String
+  rustdeskId       String    @unique
+  tokenHash        String    @unique
+  platform         String    @default("windows")
+  unattendedAccess Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  lastSeenAt       DateTime?
+  updatedAt        DateTime  @updatedAt
+
+  pairingCodes       PairingCode[]
+  pairingRequests    PairingRequest[]
+  authorizedAsHost   AuthorizedDevice[] @relation("HostDevice")
+  authorizedAsClient AuthorizedDevice[] @relation("ClientDevice")
+  auditLogs          AuditLog[]
+  hostSessions       Session[]          @relation("HostSessions")
+  clientSessions     Session[]          @relation("ClientSessions")
+}
+
+model PairingCode {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  hostId    String
+  host      Device    @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  pairingRequests PairingRequest[]
+}
+
+model PairingRequest {
+  id               String    @id @default(cuid())
+  pairingCodeId    String
+  pairingCode      PairingCode @relation(fields: [pairingCodeId], references: [id], onDelete: Cascade)
+  clientId         String
+  client           Device    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  status           String    @default("pending")
+  createdAt        DateTime  @default(now())
+  resolvedAt       DateTime?
+  connectionHostId String?
+  connectionPass   String?
+  connectionServer String?
+}
+
+model AuthorizedDevice {
+  id               String    @id @default(cuid())
+  hostId           String
+  host             Device    @relation("HostDevice", fields: [hostId], references: [id], onDelete: Cascade)
+  clientId         String
+  client           Device    @relation("ClientDevice", fields: [clientId], references: [id], onDelete: Cascade)
+  clientName       String
+  clientRustdeskId String
+  isActive         Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  revokedAt        DateTime?
+  lastConnectedAt  DateTime?
+
+  @@unique([hostId, clientId])
+}
+
+model Session {
+  id              String    @id @default(cuid())
+  hostId          String
+  host            Device    @relation("HostSessions", fields: [hostId], references: [id], onDelete: Cascade)
+  clientId        String
+  client          Device    @relation("ClientSessions", fields: [clientId], references: [id], onDelete: Cascade)
+  status          String    @default("active")
+  startedAt       DateTime  @default(now())
+  endedAt         DateTime?
+  durationSeconds Int?
+
+  @@index([hostId])
+  @@index([clientId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  deviceId  String
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  action    String
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([deviceId])
+  @@index([createdAt])
+}
