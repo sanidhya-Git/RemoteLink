@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import Button from '@mui/material/Button'
+import InputBase from '@mui/material/InputBase'
 import { useNavigate } from 'react-router-dom'
-import { Cable, ArrowRight, Loader2, CheckCircle2, XCircle, Clock } from 'lucide-react'
+import { Cable, ArrowRight, CheckCircle2, XCircle, Clock } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useApi } from '../hooks/useApi'
 
@@ -15,7 +21,6 @@ export default function Connect() {
   const [errorMsg, setErrorMsg] = useState('')
   const requestIdRef = useRef<string | null>(null)
 
-  // Poll for pairing approval while waiting
   useEffect(() => {
     if (status !== 'waiting') return
     let active = true
@@ -47,19 +52,15 @@ export default function Connect() {
       setErrorMsg('Please enter a valid 6-digit code')
       return
     }
-
     setStatus('requesting')
     setErrorMsg('')
-
     try {
       const result = await api.requestConnection(trimmed, device!.name)
-
       if (!result.success || !result.data) {
         setErrorMsg(result.error || 'Failed to send connection request')
         setStatus('error')
         return
       }
-
       requestIdRef.current = result.data.requestId
       setStatus('waiting')
     } catch {
@@ -82,109 +83,176 @@ export default function Connect() {
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-100">Connect to PC</h1>
-        <p className="text-sm text-slate-400">Enter the pairing code from the host computer</p>
-      </div>
+    <Box sx={{ p: 3 }}>
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="h6" fontWeight={700}>Connect to PC</Typography>
+        <Typography variant="caption" color="text.secondary">
+          Enter the pairing code from the host computer
+        </Typography>
+      </Box>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
-        {status === 'idle' || status === 'error' ? (
-          <div className="space-y-5">
-            <div className="text-center">
-              <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-500/20">
-                <Cable className="h-8 w-8 text-brand-400" />
-              </div>
-              <h2 className="text-lg font-semibold text-slate-100">Enter Pairing Code</h2>
-              <p className="mt-1 text-sm text-slate-400">
-                Ask the host to generate a code in RemoteLink
-              </p>
-            </div>
+      <Card>
+        <CardContent sx={{ p: 3 }}>
+          {status === 'idle' || status === 'error' ? (
+            <Box>
+              <Box sx={{ textAlign: 'center', mb: 3 }}>
+                <Box
+                  sx={{
+                    display: 'inline-flex',
+                    width: 64,
+                    height: 64,
+                    borderRadius: 2,
+                    bgcolor: 'rgba(255,255,255,0.05)',
+                    border: '1px solid #2a2a2a',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    mb: 2,
+                  }}
+                >
+                  <Cable size={28} style={{ color: '#888' }} />
+                </Box>
+                <Typography variant="subtitle1" fontWeight={600}>Enter Pairing Code</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Ask the host to generate a code in RemoteLink
+                </Typography>
+              </Box>
 
-            <div>
-              <input
-                value={code}
-                onChange={(e) => handleCodeInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && code.length === 6 && handleConnect()}
-                placeholder="000000"
-                maxLength={6}
-                className="w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-4 text-center text-4xl font-mono font-bold tracking-[0.4em] text-slate-100 placeholder-slate-700 focus:border-brand-500 focus:outline-none"
-                autoFocus
-              />
+              <Box
+                sx={{
+                  border: '1px solid #2a2a2a',
+                  borderRadius: 1.5,
+                  overflow: 'hidden',
+                  mb: 1,
+                  '&:focus-within': { borderColor: '#fff' },
+                }}
+              >
+                <InputBase
+                  value={code}
+                  onChange={(e) => handleCodeInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && code.length === 6 && handleConnect()}
+                  placeholder="000000"
+                  inputProps={{ maxLength: 6 }}
+                  autoFocus
+                  sx={{
+                    width: '100%',
+                    px: 2,
+                    py: 1.5,
+                    fontFamily: 'monospace',
+                    fontSize: '2.25rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.4em',
+                    textAlign: 'center',
+                    color: 'text.primary',
+                    '& input': { textAlign: 'center' },
+                  }}
+                />
+              </Box>
+
               {errorMsg && (
-                <p className="mt-2 text-center text-xs text-red-400">{errorMsg}</p>
+                <Typography variant="caption" color="error" sx={{ display: 'block', textAlign: 'center', mb: 1.5 }}>
+                  {errorMsg}
+                </Typography>
               )}
-            </div>
 
-            <button
-              onClick={handleConnect}
-              disabled={code.length !== 6}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3.5 text-sm font-medium text-white hover:bg-brand-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              Connect
-              <ArrowRight className="h-4 w-4" />
-            </button>
+              <Button
+                variant="contained"
+                fullWidth
+                size="large"
+                onClick={handleConnect}
+                disabled={code.length !== 6}
+                endIcon={<ArrowRight size={16} />}
+                sx={{ mb: 2.5 }}
+              >
+                Connect
+              </Button>
 
-            <div className="rounded-lg bg-slate-800/50 border border-slate-700/50 p-4 space-y-2">
-              <p className="text-xs font-medium text-slate-300">How it works:</p>
-              <ol className="space-y-1.5 text-xs text-slate-400 list-decimal list-inside">
-                <li>Ask the host to open RemoteLink → My Devices → Generate Pairing Code</li>
-                <li>Enter the 6-digit code shown on their screen</li>
-                <li>The host must approve your connection request</li>
-                <li>Remote screen sharing will begin automatically</li>
-              </ol>
-            </div>
-          </div>
-        ) : status === 'requesting' ? (
-          <div className="py-12 text-center space-y-4">
-            <Loader2 className="h-12 w-12 animate-spin text-brand-400 mx-auto" />
-            <p className="font-medium text-slate-200">Sending connection request...</p>
-            <p className="text-sm text-slate-400">Validating pairing code</p>
-          </div>
-        ) : status === 'waiting' ? (
-          <div className="py-12 text-center space-y-4">
-            <div className="relative mx-auto h-16 w-16">
-              <div className="absolute inset-0 rounded-full border-4 border-amber-500/20" />
-              <div className="absolute inset-0 animate-spin rounded-full border-4 border-transparent border-t-amber-500" />
-              <Clock className="absolute inset-0 m-auto h-7 w-7 text-amber-400" />
-            </div>
-            <p className="font-medium text-slate-200">Waiting for host approval...</p>
-            <p className="text-sm text-slate-400">
-              The host will see a notification to approve your request
-            </p>
-            <button
-              onClick={reset}
-              className="text-xs text-slate-500 hover:text-slate-400 transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        ) : status === 'approved' ? (
-          <div className="py-12 text-center space-y-4">
-            <CheckCircle2 className="h-16 w-16 text-emerald-400 mx-auto" />
-            <p className="font-medium text-slate-200">Connection approved!</p>
-            <p className="text-sm text-slate-400">Remote streaming session is being established...</p>
-            <button
-              onClick={reset}
-              className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm text-slate-300 hover:bg-slate-700 transition-colors"
-            >
-              Connect Again
-            </button>
-          </div>
-        ) : (
-          <div className="py-12 text-center space-y-4">
-            <XCircle className="h-16 w-16 text-red-400 mx-auto" />
-            <p className="font-medium text-slate-200">Connection rejected</p>
-            <p className="text-sm text-slate-400">The host declined your connection request</p>
-            <button
-              onClick={reset}
-              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 transition-colors"
-            >
-              Try Again
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+              <Box
+                sx={{
+                  p: 2,
+                  bgcolor: 'rgba(255,255,255,0.02)',
+                  border: '1px solid #1e1e1e',
+                  borderRadius: 1,
+                }}
+              >
+                <Typography variant="caption" fontWeight={500} sx={{ display: 'block', mb: 1 }}>
+                  How it works:
+                </Typography>
+                <Box component="ol" sx={{ m: 0, pl: 2.5 }}>
+                  {[
+                    'Ask the host to open RemoteLink → My Devices → Generate Pairing Code',
+                    'Enter the 6-digit code shown on their screen',
+                    'The host must approve your connection request',
+                    'Remote screen sharing will begin automatically',
+                  ].map((step, i) => (
+                    <Typography key={i} component="li" variant="caption" color="text.secondary" sx={{ mb: 0.5 }}>
+                      {step}
+                    </Typography>
+                  ))}
+                </Box>
+              </Box>
+            </Box>
+          ) : status === 'requesting' ? (
+            <Box sx={{ py: 8, textAlign: 'center' }}>
+              <Box
+                sx={{
+                  width: 48,
+                  height: 48,
+                  border: '3px solid #2a2a2a',
+                  borderTopColor: '#fff',
+                  borderRadius: '50%',
+                  animation: 'spin 0.8s linear infinite',
+                  mx: 'auto',
+                  mb: 2,
+                }}
+              />
+              <Typography variant="subtitle2" fontWeight={500}>Sending connection request…</Typography>
+              <Typography variant="caption" color="text.secondary">Validating pairing code</Typography>
+              <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+            </Box>
+          ) : status === 'waiting' ? (
+            <Box sx={{ py: 8, textAlign: 'center' }}>
+              <Box sx={{ position: 'relative', width: 64, height: 64, mx: 'auto', mb: 2 }}>
+                <Box sx={{ position: 'absolute', inset: 0, border: '4px solid rgba(245,124,0,0.2)', borderRadius: '50%' }} />
+                <Box sx={{ position: 'absolute', inset: 0, border: '4px solid transparent', borderTopColor: '#f57c00', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+                <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Clock size={24} style={{ color: '#f57c00' }} />
+                </Box>
+              </Box>
+              <Typography variant="subtitle2" fontWeight={500}>Waiting for host approval…</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                The host will see a notification to approve your request
+              </Typography>
+              <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mb: 2 }}>
+                Checking for approval every few seconds
+              </Typography>
+              <Button variant="text" size="small" onClick={reset} sx={{ color: 'text.disabled', fontSize: '0.75rem' }}>
+                Cancel
+              </Button>
+              <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+            </Box>
+          ) : status === 'approved' ? (
+            <Box sx={{ py: 8, textAlign: 'center' }}>
+              <CheckCircle2 size={64} style={{ color: '#388e3c', marginBottom: 16 }} />
+              <Typography variant="subtitle1" fontWeight={600}>Connection approved!</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+                Remote streaming session is being established…
+              </Typography>
+              <Button variant="outlined" size="small" onClick={reset} sx={{ borderColor: '#2a2a2a', color: 'text.secondary' }}>
+                Connect Again
+              </Button>
+            </Box>
+          ) : (
+            <Box sx={{ py: 8, textAlign: 'center' }}>
+              <XCircle size={64} style={{ color: '#d32f2f', marginBottom: 16 }} />
+              <Typography variant="subtitle1" fontWeight={600}>Connection rejected</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+                The host declined your connection request
+              </Typography>
+              <Button variant="contained" onClick={reset}>Try Again</Button>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+    </Box>
   )
 }

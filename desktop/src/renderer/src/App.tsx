@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import Box from '@mui/material/Box'
 import { useStore } from './store/useStore'
 import { useSocket } from './hooks/useSocket'
 import TitleBar from './components/TitleBar'
@@ -21,7 +22,6 @@ export default function App() {
   const navigate = useNavigate()
   useSocket()
 
-  // Consume pending navigation targets set by socket events (e.g. pairing:approved)
   useEffect(() => {
     if (pendingNavigation) {
       navigate(pendingNavigation)
@@ -31,24 +31,24 @@ export default function App() {
 
   if (!token || !device) {
     return (
-      <div className="flex h-full flex-col bg-slate-950">
+      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', bgcolor: 'background.default' }}>
         <TitleBar />
-        <div className="flex-1 overflow-hidden">
+        <Box sx={{ flex: 1, overflow: 'hidden' }}>
           <Routes>
             <Route path="/setup" element={<Setup />} />
             <Route path="*" element={<Navigate to="/setup" replace />} />
           </Routes>
-        </div>
-      </div>
+        </Box>
+      </Box>
     )
   }
 
   return (
-    <div className="flex h-full flex-col bg-slate-950">
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', bgcolor: 'background.default' }}>
       <TitleBar />
-      <div className="flex flex-1 overflow-hidden">
+      <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         <Sidebar />
-        <main className="flex-1 overflow-y-auto">
+        <Box component="main" sx={{ flex: 1, overflowY: 'auto' }}>
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/my-devices" element={<MyDevices />} />
@@ -57,17 +57,16 @@ export default function App() {
             <Route path="/sessions" element={<ActiveSessions />} />
             <Route path="/security" element={<Security />} />
             <Route path="/settings" element={<Settings />} />
-            {/* RemoteDesktop overlays the full viewport via fixed positioning */}
             <Route path="/remote-desktop/:sessionId" element={<RemoteDesktop />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </main>
-      </div>
+        </Box>
+      </Box>
 
       {pendingRequests.map((req) => (
         <PairingRequestModal key={req.requestId} request={req} />
       ))}
       <UpdateNotification />
-    </div>
+    </Box>
   )
 }

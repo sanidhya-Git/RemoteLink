@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
 import { Download, RefreshCw, X } from 'lucide-react'
 
 type UpdateState =
@@ -14,38 +18,24 @@ export default function UpdateNotification() {
 
   useEffect(() => {
     const on = window.electron?.ipcRenderer
-
     const handlers: Array<[string, (...args: unknown[]) => void]> = [
-      [
-        'update:available',
-        (_: unknown, data: unknown) => {
-          const d = data as { version: string }
-          setState({ phase: 'available', version: d.version })
-          setDismissed(false)
-        },
-      ],
-      [
-        'update:progress',
-        (_: unknown, data: unknown) => {
-          setState({ phase: 'downloading', percent: (data as { percent: number }).percent })
-        },
-      ],
-      [
-        'update:downloaded',
-        (_: unknown, data: unknown) => {
-          const d = data as { version: string }
-          setState({ phase: 'ready', version: d.version })
-          setDismissed(false)
-        },
-      ],
-      [
-        'update:error',
-        (_: unknown, data: unknown) => {
-          setState({ phase: 'error', message: (data as { message: string }).message })
-        },
-      ],
+      ['update:available', (_: unknown, data: unknown) => {
+        const d = data as { version: string }
+        setState({ phase: 'available', version: d.version })
+        setDismissed(false)
+      }],
+      ['update:progress', (_: unknown, data: unknown) => {
+        setState({ phase: 'downloading', percent: (data as { percent: number }).percent })
+      }],
+      ['update:downloaded', (_: unknown, data: unknown) => {
+        const d = data as { version: string }
+        setState({ phase: 'ready', version: d.version })
+        setDismissed(false)
+      }],
+      ['update:error', (_: unknown, data: unknown) => {
+        setState({ phase: 'error', message: (data as { message: string }).message })
+      }],
     ]
-
     if (!on) return
     handlers.forEach(([ch, fn]) => on.on(ch as string, fn as Parameters<typeof on.on>[1]))
     return () => {
@@ -55,48 +45,66 @@ export default function UpdateNotification() {
 
   if (dismissed || state.phase === 'idle' || state.phase === 'downloading') return null
 
+  const toastSx = {
+    position: 'fixed' as const,
+    bottom: 16,
+    right: 16,
+    zIndex: 2000,
+    display: 'flex',
+    alignItems: 'center',
+    gap: 1.5,
+    px: 2,
+    py: 1.25,
+    bgcolor: 'background.paper',
+    border: '1px solid',
+    borderRadius: 1,
+    boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
+  }
+
   if (state.phase === 'available') {
     return (
-      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 shadow-xl">
-        <Download className="h-4 w-4 shrink-0 text-blue-400" />
-        <span className="text-sm text-slate-200">
-          Update <span className="font-semibold text-white">{state.version}</span> downloading…
-        </span>
-        <button onClick={() => setDismissed(true)} className="ml-1 text-slate-500 hover:text-slate-300">
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+      <Box sx={{ ...toastSx, borderColor: 'divider' }}>
+        <Download size={15} style={{ color: '#888', flexShrink: 0 }} />
+        <Typography variant="caption" color="text.primary">
+          Update <strong>{state.version}</strong> downloading…
+        </Typography>
+        <IconButton size="small" onClick={() => setDismissed(true)} sx={{ color: 'text.disabled', p: 0.25, ml: 0.5 }}>
+          <X size={14} />
+        </IconButton>
+      </Box>
     )
   }
 
   if (state.phase === 'ready') {
     return (
-      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-lg border border-blue-600 bg-slate-900 px-4 py-3 shadow-xl">
-        <RefreshCw className="h-4 w-4 shrink-0 text-blue-400" />
-        <span className="text-sm text-slate-200">
-          <span className="font-semibold text-white">{state.version}</span> ready — restart to install
-        </span>
-        <button
+      <Box sx={{ ...toastSx, borderColor: '#2a2a2a' }}>
+        <RefreshCw size={15} style={{ color: '#888', flexShrink: 0 }} />
+        <Typography variant="caption" color="text.primary">
+          <strong>{state.version}</strong> ready — restart to install
+        </Typography>
+        <Button
+          size="small"
+          variant="contained"
           onClick={() => window.api.app.installUpdate()}
-          className="ml-2 rounded bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-500"
+          sx={{ ml: 1, fontSize: '0.6875rem', py: 0.25, px: 1.5 }}
         >
           Restart
-        </button>
-        <button onClick={() => setDismissed(true)} className="text-slate-500 hover:text-slate-300">
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+        </Button>
+        <IconButton size="small" onClick={() => setDismissed(true)} sx={{ color: 'text.disabled', p: 0.25 }}>
+          <X size={14} />
+        </IconButton>
+      </Box>
     )
   }
 
   if (state.phase === 'error') {
     return (
-      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-lg border border-red-800 bg-slate-900 px-4 py-3 shadow-xl">
-        <span className="text-sm text-red-400">Update failed: {state.message}</span>
-        <button onClick={() => setState({ phase: 'idle' })} className="text-slate-500 hover:text-slate-300">
-          <X className="h-4 w-4" />
-        </button>
-      </div>
+      <Box sx={{ ...toastSx, borderColor: '#d32f2f' }}>
+        <Typography variant="caption" color="error.main">Update failed: {state.message}</Typography>
+        <IconButton size="small" onClick={() => setState({ phase: 'idle' })} sx={{ color: 'text.disabled', p: 0.25 }}>
+          <X size={14} />
+        </IconButton>
+      </Box>
     )
   }
 

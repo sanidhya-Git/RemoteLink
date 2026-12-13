@@ -1,17 +1,20 @@
+import Box from '@mui/material/Box'
+import Drawer from '@mui/material/Drawer'
+import List from '@mui/material/List'
+import ListItem from '@mui/material/ListItem'
+import ListItemButton from '@mui/material/ListItemButton'
+import ListItemIcon from '@mui/material/ListItemIcon'
+import ListItemText from '@mui/material/ListItemText'
+import Divider from '@mui/material/Divider'
+import Typography from '@mui/material/Typography'
 import { NavLink } from 'react-router-dom'
 import {
-  LayoutDashboard,
-  Monitor,
-  Cable,
-  ShieldCheck,
-  Activity,
-  Lock,
-  Settings,
-  LogOut,
+  LayoutDashboard, Monitor, Cable, ShieldCheck,
+  Activity, Lock, Settings, LogOut,
 } from 'lucide-react'
 import { useStore } from '../store/useStore'
 
-const navItems = [
+const NAV = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/my-devices', icon: Monitor, label: 'My Devices' },
   { to: '/connect', icon: Cable, label: 'Connect to PC' },
@@ -21,51 +24,117 @@ const navItems = [
   { to: '/settings', icon: Settings, label: 'Settings' },
 ]
 
+const DRAWER_W = 220
+
 export default function Sidebar() {
   const { device, pendingRequests, logout } = useStore()
 
   return (
-    <aside className="flex w-56 flex-col border-r border-slate-800 bg-slate-900">
-      <div className="flex-1 overflow-y-auto py-3">
-        <nav className="space-y-0.5 px-2">
-          {navItems.map(({ to, icon: Icon, label }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === '/'}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-brand-600 text-white'
-                    : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                }`
-              }
-            >
-              <Icon className="h-4 w-4 flex-shrink-0" />
-              <span>{label}</span>
-              {label === 'Dashboard' && pendingRequests.length > 0 && (
-                <span className="ml-auto rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {pendingRequests.length}
-                </span>
-              )}
-            </NavLink>
+    <Drawer
+      variant="permanent"
+      sx={{
+        width: DRAWER_W,
+        flexShrink: 0,
+        '& .MuiDrawer-paper': {
+          width: DRAWER_W,
+          boxSizing: 'border-box',
+          bgcolor: 'background.paper',
+          borderRight: '1px solid',
+          borderColor: 'divider',
+          position: 'relative',
+        },
+      }}
+    >
+      <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+        <List disablePadding sx={{ flex: 1, px: 1, py: 1 }}>
+          {NAV.map(({ to, icon: Icon, label }) => (
+            <ListItem key={to} disablePadding sx={{ mb: 0.25 }}>
+              <NavLink
+                to={to}
+                end={to === '/'}
+                style={{ width: '100%', textDecoration: 'none', color: 'inherit' }}
+              >
+                {({ isActive }) => (
+                  <ListItemButton selected={isActive} sx={{ py: 0.875 }}>
+                    <ListItemIcon sx={{ minWidth: 32 }}>
+                      <Icon size={15} style={{ color: isActive ? '#000' : '#666' }} />
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={label}
+                      primaryTypographyProps={{
+                        fontSize: '0.8125rem',
+                        fontWeight: isActive ? 600 : 400,
+                        color: isActive ? '#000' : '#ccc',
+                      }}
+                    />
+                    {label === 'Dashboard' && pendingRequests.length > 0 && (
+                      <Box
+                        sx={{
+                          bgcolor: '#f57c00',
+                          color: '#fff',
+                          borderRadius: '50%',
+                          width: 18,
+                          height: 18,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '0.5625rem',
+                          fontWeight: 700,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {pendingRequests.length}
+                      </Box>
+                    )}
+                  </ListItemButton>
+                )}
+              </NavLink>
+            </ListItem>
           ))}
-        </nav>
-      </div>
+        </List>
 
-      <div className="border-t border-slate-800 p-3">
-        <div className="mb-2 rounded-md bg-slate-800 p-2.5">
-          <p className="truncate text-xs font-medium text-slate-200">{device?.name}</p>
-          <p className="truncate text-[10px] text-slate-500">ID: {device?.id.slice(0, 8)}</p>
-        </div>
-        <button
-          onClick={logout}
-          className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-slate-500 hover:bg-slate-800 hover:text-red-400 transition-colors"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          Reset Device
-        </button>
-      </div>
-    </aside>
+        <Divider />
+
+        <Box sx={{ p: 1.5 }}>
+          <Box
+            sx={{
+              mb: 1,
+              p: 1.5,
+              bgcolor: 'rgba(255,255,255,0.03)',
+              borderRadius: 1,
+              border: '1px solid',
+              borderColor: 'divider',
+            }}
+          >
+            <Typography
+              sx={{
+                display: 'block',
+                fontSize: '0.75rem',
+                fontWeight: 500,
+                color: 'text.primary',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {device?.name}
+            </Typography>
+            <Typography sx={{ fontSize: '0.625rem', color: 'text.disabled' }}>
+              ID: {device?.id.slice(0, 8)}
+            </Typography>
+          </Box>
+
+          <ListItemButton onClick={logout} sx={{ borderRadius: 1, py: 0.75 }}>
+            <ListItemIcon sx={{ minWidth: 28 }}>
+              <LogOut size={13} style={{ color: '#555' }} />
+            </ListItemIcon>
+            <ListItemText
+              primary="Reset Device"
+              primaryTypographyProps={{ fontSize: '0.75rem', color: '#555' }}
+            />
+          </ListItemButton>
+        </Box>
+      </Box>
+    </Drawer>
   )
 }

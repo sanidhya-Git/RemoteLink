@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
 import { Monitor, MonitorOff, Wifi, WifiOff, AlertCircle, Loader2 } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { createPeer } from '../lib/webrtc'
@@ -48,7 +51,6 @@ export default function RemoteDesktop() {
     return `${m}:${s.toString().padStart(2, '0')}`
   }
 
-  // ---- Signal helpers ----
   async function postSignal(type: string, payload: string) {
     await fetch(`${settings.backendUrl}/api/signal/${sessionId}`, {
       method: 'POST',
@@ -70,7 +72,6 @@ export default function RemoteDesktop() {
     }
   }
 
-  // ---- Input injection (host role) ----
   const injectInput = useCallback(async (msg: InputMsg) => {
     const api = window.api?.input
     if (!api) return
@@ -84,7 +85,6 @@ export default function RemoteDesktop() {
     }
   }, [])
 
-  // ---- Input forwarding (client role) ----
   const sendInput = useCallback((msg: InputMsg) => {
     const ch = dataChannelRef.current
     if (ch?.readyState === 'open') ch.send(JSON.stringify(msg))
@@ -141,7 +141,6 @@ export default function RemoteDesktop() {
     if (pollRef.current) clearInterval(pollRef.current)
     peerRef.current?.close()
     streamRef.current?.getTracks().forEach((t) => t.stop())
-    // Best-effort: tell server session ended
     fetch(`${settings.backendUrl}/api/sessions/${sessionId}/end`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
@@ -162,13 +161,11 @@ export default function RemoteDesktop() {
       const s = peer.connectionState
       if (s === 'connected') {
         setConnState('connected')
-        // Stop polling once WebRTC is up — peer-to-peer takes over
         if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
       } else if (s === 'disconnected') setConnState('disconnected')
       else if (s === 'failed') setConnState('failed')
     }
 
-    // ---- Host init ----
     async function initHost() {
       let stream: MediaStream
       try {
@@ -198,7 +195,6 @@ export default function RemoteDesktop() {
       }
 
       let offerSent = false
-
       pollRef.current = setInterval(async () => {
         if (!mounted) return
         const signals = await getSignals('client')
@@ -232,7 +228,6 @@ export default function RemoteDesktop() {
       }, 400)
     }
 
-    // ---- Client init ----
     async function initClient() {
       peer.ontrack = ({ streams }) => {
         if (!mounted || !videoRef.current) return
@@ -255,7 +250,6 @@ export default function RemoteDesktop() {
         }
       }
 
-      // Signal readiness so the host knows to create an offer
       await postSignal('ready', '{}')
 
       pollRef.current = setInterval(async () => {
@@ -305,80 +299,148 @@ export default function RemoteDesktop() {
 
   if (error) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-slate-950">
-        <AlertCircle className="h-12 w-12 text-red-400" />
-        <p className="font-semibold text-slate-200">Connection failed</p>
-        <p className="max-w-sm text-center text-sm text-slate-400">{error}</p>
-        <button
-          onClick={() => navigate('/', { replace: true })}
-          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 transition-colors"
-        >
+      <Box
+        sx={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 50,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 2,
+          bgcolor: '#000',
+        }}
+      >
+        <AlertCircle size={48} style={{ color: '#d32f2f' }} />
+        <Typography variant="subtitle1" fontWeight={600}>Connection failed</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', maxWidth: 320 }}>
+          {error}
+        </Typography>
+        <Button variant="contained" onClick={() => navigate('/', { replace: true })}>
           Back to Dashboard
-        </button>
-      </div>
+        </Button>
+      </Box>
     )
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black">
-      <div className="flex flex-shrink-0 items-center justify-between border-b border-white/10 bg-slate-900/90 px-4 py-2 backdrop-blur">
-        <div className="flex items-center gap-2.5">
-          {connState === 'connected' ? (
-            <Wifi className="h-4 w-4 text-emerald-400" />
-          ) : connState === 'connecting' ? (
-            <Loader2 className="h-4 w-4 animate-spin text-brand-400" />
-          ) : (
-            <WifiOff className="h-4 w-4 text-red-400" />
-          )}
-          <span className="text-sm font-medium text-slate-200">
+    <Box sx={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column', bgcolor: '#000' }}>
+      {/* Top bar */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexShrink: 0,
+          px: 2,
+          py: 1,
+          bgcolor: 'rgba(15,15,15,0.95)',
+          borderBottom: '1px solid #1e1e1e',
+          backdropFilter: 'blur(8px)',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          {connState === 'connected'
+            ? <Wifi size={15} style={{ color: '#388e3c' }} />
+            : connState === 'connecting'
+            ? <Loader2 size={15} style={{ color: '#888', animation: 'spin 1s linear infinite' }} />
+            : <WifiOff size={15} style={{ color: '#d32f2f' }} />}
+          <Typography variant="body2" fontWeight={500}>
             {role === 'host' ? 'Sharing screen' : 'Remote desktop'}
-          </span>
-          <span className="text-xs text-slate-500">
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
             {connState === 'connected'
-              ? `• Live ${fmt(elapsed)}`
+              ? `· Live ${fmt(elapsed)}`
               : connState === 'connecting'
-                ? '• Connecting…'
-                : '• Session ended'}
-          </span>
-        </div>
-        <button
+              ? '· Connecting…'
+              : '· Session ended'}
+          </Typography>
+        </Box>
+        <Button
+          variant="contained"
+          color="error"
+          size="small"
+          startIcon={<MonitorOff size={14} />}
           onClick={disconnect}
-          className="flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-500 transition-colors"
+          sx={{ fontSize: '0.75rem' }}
         >
-          <MonitorOff className="h-3.5 w-3.5" />
           Disconnect
-        </button>
-      </div>
+        </Button>
+      </Box>
 
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-black">
+      {/* Content area */}
+      <Box
+        sx={{
+          position: 'relative',
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+          bgcolor: '#000',
+        }}
+      >
         {role === 'host' ? (
-          <div className="select-none text-center space-y-4">
-            <div className="relative mx-auto h-20 w-20">
-              <div className="absolute inset-0 rounded-full bg-brand-500/20" />
+          <Box sx={{ textAlign: 'center', userSelect: 'none' }}>
+            <Box sx={{ position: 'relative', width: 80, height: 80, mx: 'auto', mb: 2 }}>
+              <Box
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '50%',
+                  bgcolor: 'rgba(255,255,255,0.05)',
+                }}
+              />
               {connState === 'connected' && (
-                <div className="absolute inset-0 animate-ping rounded-full bg-brand-500/30" />
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: '50%',
+                    bgcolor: 'rgba(255,255,255,0.08)',
+                    animation: 'ping 1.5s ease-in-out infinite',
+                  }}
+                />
               )}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Monitor className="h-10 w-10 text-brand-400" />
-              </div>
-            </div>
-            <p className="text-lg font-semibold text-slate-100">Your screen is being shared</p>
-            <p className="text-sm text-slate-400">
+              <Box
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Monitor size={40} style={{ color: connState === 'connected' ? '#ccc' : '#555' }} />
+              </Box>
+            </Box>
+            <Typography variant="h6" fontWeight={600} sx={{ mb: 0.5 }}>
+              Your screen is being shared
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
               {connState === 'connected'
                 ? 'Remote client is viewing your screen'
                 : connState === 'connecting'
-                  ? 'Waiting for client to connect…'
-                  : 'Client disconnected'}
-            </p>
-          </div>
+                ? 'Waiting for client to connect…'
+                : 'Client disconnected'}
+            </Typography>
+          </Box>
         ) : (
-          <video
+          <Box
+            component="video"
             ref={videoRef}
             autoPlay
             playsInline
             muted
             tabIndex={0}
-            className="h-full w-full cursor-crosshair object-contain focus:outline-none"
+            sx={{
+              height: '100%',
+              width: '100%',
+              objectFit: 'contain',
+              cursor: 'crosshair',
+              outline: 'none',
+            }}
             onMouseMove={onMouseMove}
             onMouseDown={onMouseDown}
             onMouseUp={onMouseUp}
@@ -388,7 +450,12 @@ export default function RemoteDesktop() {
             onContextMenu={(e) => e.preventDefault()}
           />
         )}
-      </div>
-    </div>
+      </Box>
+
+      <style>{`
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes ping { 0% { transform: scale(1); opacity: 0.4; } 70% { transform: scale(1.4); opacity: 0; } 100% { transform: scale(1.4); opacity: 0; } }
+      `}</style>
+    </Box>
   )
 }

@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Lock, Shield, AlertTriangle, FileText, Eye, EyeOff } from 'lucide-react'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import Button from '@mui/material/Button'
+import Switch from '@mui/material/Switch'
+import Alert from '@mui/material/Alert'
+import Divider from '@mui/material/Divider'
+import { Lock, Shield, AlertTriangle, FileText } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useApi } from '../hooks/useApi'
 import type { AuditLog } from '@remotelink/shared'
@@ -16,12 +24,9 @@ export default function Security() {
   async function load() {
     setLoading(true)
     try {
-      const [meRes, auditRes] = await Promise.all([
-        api.getMe(),
-        api.getAuditLog(50),
-      ])
+      const [meRes, auditRes] = await Promise.all([api.getMe(), api.getAuditLog(50)])
       if (meRes.success && meRes.data) {
-        setUnattendedAccess((meRes.data as any).unattendedAccess ?? false)
+        setUnattendedAccess((meRes.data as { unattendedAccess?: boolean }).unattendedAccess ?? false)
       }
       if (auditRes.success) setAuditLogs(auditRes.data as AuditLog[])
     } finally {
@@ -35,133 +40,184 @@ export default function Security() {
     setToggling(true)
     try {
       const result = await api.updateMe({ unattendedAccess: !unattendedAccess })
-      if (result.success) {
-        setUnattendedAccess(!unattendedAccess)
-      }
+      if (result.success) setUnattendedAccess(!unattendedAccess)
     } finally {
       setToggling(false)
     }
   }
 
-  function formatAction(action: string): string {
+  function formatAction(action: string) {
     return action.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   }
 
   function getActionColor(action: string): string {
-    if (action.includes('revoked') || action.includes('rejected') || action.includes('terminated')) {
-      return 'text-red-400'
-    }
-    if (action.includes('approved') || action.includes('granted') || action.includes('established')) {
-      return 'text-emerald-400'
-    }
-    if (action.includes('requested') || action.includes('generated')) {
-      return 'text-amber-400'
-    }
-    return 'text-slate-400'
+    if (action.includes('revoked') || action.includes('rejected') || action.includes('terminated')) return '#d32f2f'
+    if (action.includes('approved') || action.includes('granted') || action.includes('established')) return '#388e3c'
+    if (action.includes('requested') || action.includes('generated')) return '#f57c00'
+    return '#777'
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-100">Security</h1>
-        <p className="text-sm text-slate-400">Control access and review activity</p>
-      </div>
+    <Box sx={{ p: 3 }}>
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="h6" fontWeight={700}>Security</Typography>
+        <Typography variant="caption" color="text.secondary">Control access and review activity</Typography>
+      </Box>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 space-y-4">
-        <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-          <Shield className="h-4 w-4 text-brand-400" />
-          Access Control
-        </h2>
+      {/* Access Control */}
+      <Card sx={{ mb: 2 }}>
+        <CardContent sx={{ p: 2.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+            <Shield size={15} style={{ color: '#888' }} />
+            <Typography variant="body2" fontWeight={600}>Access Control</Typography>
+          </Box>
 
-        <div className="flex items-center justify-between p-4 rounded-lg border border-slate-700 bg-slate-800/50">
-          <div>
-            <p className="text-sm font-medium text-slate-200">Unattended Access</p>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Allow authorized devices to connect without your approval
-            </p>
-          </div>
-          <button
-            onClick={toggleUnattendedAccess}
-            disabled={toggling}
-            className={`relative h-6 w-11 rounded-full transition-colors ${
-              unattendedAccess ? 'bg-brand-600' : 'bg-slate-700'
-            } disabled:opacity-50`}
+          {/* Unattended access toggle */}
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              p: 2,
+              borderRadius: 1,
+              border: '1px solid #2a2a2a',
+              bgcolor: 'rgba(255,255,255,0.02)',
+              mb: unattendedAccess ? 1.5 : 0,
+            }}
           >
-            <div
-              className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                unattendedAccess ? 'translate-x-5' : 'translate-x-0.5'
-              }`}
+            <Box>
+              <Typography variant="body2" fontWeight={500}>Unattended Access</Typography>
+              <Typography variant="caption" color="text.secondary">
+                Allow authorized devices to connect without your approval
+              </Typography>
+            </Box>
+            <Switch
+              checked={unattendedAccess}
+              onChange={toggleUnattendedAccess}
+              disabled={toggling}
+              sx={{
+                '& .MuiSwitch-switchBase.Mui-checked': { color: '#fff' },
+                '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#444' },
+              }}
             />
-          </button>
-        </div>
+          </Box>
 
-        {unattendedAccess && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 flex gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-400 flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-400">
-              Unattended access is enabled. Authorized devices can connect to your computer
-              even when you are not present. Ensure you trust all authorized devices.
-            </p>
-          </div>
-        )}
+          {unattendedAccess && (
+            <Alert
+              severity="warning"
+              icon={<AlertTriangle size={15} />}
+              sx={{ mb: 1.5, bgcolor: 'rgba(245,124,0,0.08)', border: '1px solid rgba(245,124,0,0.3)', color: '#f57c00', '& .MuiAlert-icon': { color: '#f57c00' } }}
+            >
+              <Typography variant="caption">
+                Unattended access is enabled. Authorized devices can connect even when you are not present.
+                Ensure you trust all authorized devices.
+              </Typography>
+            </Alert>
+          )}
 
-        <div className="p-4 rounded-lg border border-slate-700 bg-slate-800/50">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-200">Disable All Remote Access</p>
-              <p className="text-xs text-slate-500 mt-0.5">
+          <Divider sx={{ my: 1.5 }} />
+
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              p: 2,
+              borderRadius: 1,
+              border: '1px solid #2a2a2a',
+              bgcolor: 'rgba(255,255,255,0.02)',
+            }}
+          >
+            <Box>
+              <Typography variant="body2" fontWeight={500}>Disable All Remote Access</Typography>
+              <Typography variant="caption" color="text.secondary">
                 Temporarily block all incoming connection requests
-              </p>
-            </div>
-            <button className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/20 transition-colors">
+              </Typography>
+            </Box>
+            <Button
+              size="small"
+              variant="outlined"
+              disabled
+              sx={{ borderColor: '#2a2a2a', color: 'text.disabled', fontSize: '0.6875rem' }}
+            >
               Coming Soon
-            </button>
-          </div>
-        </div>
-      </div>
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-            <FileText className="h-4 w-4 text-brand-400" />
-            Audit Log
-          </h2>
-          <span className="text-xs text-slate-500">{auditLogs.length} events</span>
-        </div>
+      {/* Audit Log */}
+      <Card>
+        <CardContent sx={{ p: 2.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <FileText size={15} style={{ color: '#888' }} />
+              <Typography variant="body2" fontWeight={600}>Audit Log</Typography>
+            </Box>
+            <Typography variant="caption" color="text.disabled">{auditLogs.length} events</Typography>
+          </Box>
 
-        {loading ? (
-          <div className="flex justify-center py-8">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-          </div>
-        ) : auditLogs.length === 0 ? (
-          <p className="text-center text-sm text-slate-500 py-8">No audit events yet</p>
-        ) : (
-          <div className="space-y-1 max-h-80 overflow-y-auto">
-            {auditLogs.map((log) => (
-              <div
-                key={log.id}
-                className="flex items-start gap-3 rounded-lg p-2 hover:bg-slate-800/50 transition-colors cursor-pointer"
-                onClick={() => setShowDetails(showDetails === log.id ? null : log.id)}
-              >
-                <div className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-slate-600" />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`text-xs font-medium ${getActionColor(log.action)}`}>
-                      {formatAction(log.action)}
-                    </span>
-                    <span className="flex-shrink-0 text-[10px] text-slate-600">
-                      {new Date(log.createdAt).toLocaleString()}
-                    </span>
-                  </div>
-                  {showDetails === log.id && log.details && (
-                    <p className="mt-0.5 text-xs text-slate-500">{log.details}</p>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+          {loading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              <Box
+                sx={{
+                  width: 24,
+                  height: 24,
+                  border: '2px solid #2a2a2a',
+                  borderTopColor: '#fff',
+                  borderRadius: '50%',
+                  animation: 'spin 0.8s linear infinite',
+                }}
+              />
+            </Box>
+          ) : auditLogs.length === 0 ? (
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', py: 4 }}>
+              No audit events yet
+            </Typography>
+          ) : (
+            <Box sx={{ maxHeight: 320, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+              {auditLogs.map((log) => (
+                <Box
+                  key={log.id}
+                  onClick={() => setShowDetails(showDetails === log.id ? null : log.id)}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 1,
+                    p: 1,
+                    borderRadius: 1,
+                    cursor: 'pointer',
+                    '&:hover': { bgcolor: 'rgba(255,255,255,0.03)' },
+                  }}
+                >
+                  <Box sx={{ width: 5, height: 5, borderRadius: '50%', bgcolor: '#333', mt: 0.75, flexShrink: 0 }} />
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                      <Typography
+                        variant="caption"
+                        fontWeight={500}
+                        sx={{ color: getActionColor(log.action) }}
+                      >
+                        {formatAction(log.action)}
+                      </Typography>
+                      <Typography sx={{ fontSize: '0.5625rem', color: 'text.disabled', flexShrink: 0 }}>
+                        {new Date(log.createdAt).toLocaleString()}
+                      </Typography>
+                    </Box>
+                    {showDetails === log.id && log.details && (
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
+                        {log.details}
+                      </Typography>
+                    )}
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+
+      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+    </Box>
   )
 }

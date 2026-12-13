@@ -1,4 +1,11 @@
 import { useEffect, useState } from 'react'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import Button from '@mui/material/Button'
+import Alert from '@mui/material/Alert'
+import Chip from '@mui/material/Chip'
 import { Activity, Square, RefreshCw, Clock, Monitor } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useApi } from '../hooks/useApi'
@@ -16,10 +23,7 @@ export default function ActiveSessions() {
   async function load() {
     setLoading(true)
     try {
-      const [activeRes, histRes] = await Promise.all([
-        api.getActiveSessions(),
-        api.getSessions(),
-      ])
+      const [activeRes, histRes] = await Promise.all([api.getActiveSessions(), api.getSessions()])
       if (activeRes.success) setSessions(activeRes.data as Session[])
       if (histRes.success) setAllSessions(histRes.data as Session[])
     } finally {
@@ -42,7 +46,7 @@ export default function ActiveSessions() {
     }
   }
 
-  function formatDuration(seconds: number | null, startedAt: string): string {
+  function formatDuration(seconds: number | null, startedAt: string) {
     const secs = seconds ?? Math.round((Date.now() - new Date(startedAt).getTime()) / 1000)
     const h = Math.floor(secs / 3600)
     const m = Math.floor((secs % 3600) / 60)
@@ -53,159 +57,205 @@ export default function ActiveSessions() {
   }
 
   const displaySessions = tab === 'active' ? sessions : allSessions.filter((s) => s.status !== 'active')
+  const historyCount = allSessions.filter((s) => s.status !== 'active').length
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-slate-100">Sessions</h1>
-          <p className="text-sm text-slate-400">
+    <Box sx={{ p: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+        <Box>
+          <Typography variant="h6" fontWeight={700}>Sessions</Typography>
+          <Typography variant="caption" color="text.secondary">
             {sessions.length} active session{sessions.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={load}
-            disabled={loading}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-400 hover:bg-slate-700 transition-colors"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-        </div>
-      </div>
+          </Typography>
+        </Box>
+        <Button
+          size="small"
+          variant="outlined"
+          onClick={load}
+          disabled={loading}
+          startIcon={<RefreshCw size={13} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />}
+          sx={{ borderColor: '#2a2a2a', color: 'text.secondary', fontSize: '0.75rem' }}
+        >
+          Refresh
+        </Button>
+      </Box>
 
       {sessions.length > 0 && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-red-300">
-                {sessions.length} Active Remote Session{sessions.length !== 1 ? 's' : ''}
-              </p>
-              <p className="text-xs text-red-400/80 mt-0.5">
-                Your screen is currently being accessed remotely
-              </p>
-            </div>
-            <button
+        <Alert
+          severity="error"
+          icon={false}
+          sx={{ mb: 2, bgcolor: 'rgba(211,47,47,0.08)', border: '1px solid rgba(211,47,47,0.3)' }}
+          action={
+            <Button
+              size="small"
+              variant="contained"
+              color="error"
+              startIcon={<Square size={12} />}
               onClick={() => sessions.forEach((s) => endSession(s.id))}
-              className="flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-medium text-white hover:bg-red-500 transition-colors"
+              sx={{ fontSize: '0.6875rem', whiteSpace: 'nowrap' }}
             >
-              <Square className="h-3.5 w-3.5" />
               Disconnect All
-            </button>
-          </div>
-        </div>
+            </Button>
+          }
+        >
+          <Typography variant="body2" fontWeight={600} color="error.light">
+            {sessions.length} Active Remote Session{sessions.length !== 1 ? 's' : ''}
+          </Typography>
+          <Typography variant="caption" color="error.light" sx={{ opacity: 0.8 }}>
+            Your screen is currently being accessed remotely
+          </Typography>
+        </Alert>
       )}
 
-      <div className="flex gap-1 rounded-lg bg-slate-800/50 p-1 w-fit">
-        <button
-          onClick={() => setTab('active')}
-          className={`rounded-md px-4 py-1.5 text-xs font-medium transition-colors ${
-            tab === 'active'
-              ? 'bg-slate-700 text-slate-100'
-              : 'text-slate-500 hover:text-slate-300'
-          }`}
-        >
-          Active ({sessions.length})
-        </button>
-        <button
-          onClick={() => setTab('history')}
-          className={`rounded-md px-4 py-1.5 text-xs font-medium transition-colors ${
-            tab === 'history'
-              ? 'bg-slate-700 text-slate-100'
-              : 'text-slate-500 hover:text-slate-300'
-          }`}
-        >
-          History ({allSessions.filter((s) => s.status !== 'active').length})
-        </button>
-      </div>
+      {/* Tab switcher */}
+      <Box
+        sx={{
+          display: 'inline-flex',
+          bgcolor: 'rgba(255,255,255,0.03)',
+          border: '1px solid #1e1e1e',
+          borderRadius: 1,
+          p: 0.5,
+          mb: 2,
+        }}
+      >
+        {(['active', 'history'] as const).map((t) => (
+          <Box
+            key={t}
+            component="button"
+            onClick={() => setTab(t)}
+            sx={{
+              px: 2,
+              py: 0.75,
+              border: 'none',
+              borderRadius: 0.75,
+              cursor: 'pointer',
+              fontSize: '0.75rem',
+              fontWeight: 500,
+              transition: 'all 0.15s',
+              bgcolor: tab === t ? '#fff' : 'transparent',
+              color: tab === t ? '#000' : '#666',
+            }}
+          >
+            {t === 'active' ? `Active (${sessions.length})` : `History (${historyCount})`}
+          </Box>
+        ))}
+      </Box>
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-        </div>
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+          <Box
+            sx={{
+              width: 32,
+              height: 32,
+              border: '2px solid #2a2a2a',
+              borderTopColor: '#fff',
+              borderRadius: '50%',
+              animation: 'spin 0.8s linear infinite',
+            }}
+          />
+        </Box>
       ) : displaySessions.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900 p-12 text-center">
-          <Activity className="h-12 w-12 text-slate-600 mx-auto mb-3" />
-          <p className="font-medium text-slate-400">
+        <Box sx={{ border: '1px dashed #2a2a2a', borderRadius: 2, p: 8, textAlign: 'center' }}>
+          <Activity size={48} style={{ color: '#333', marginBottom: 12 }} />
+          <Typography variant="body2" color="text.secondary" fontWeight={500}>
             {tab === 'active' ? 'No active sessions' : 'No session history'}
-          </p>
-          <p className="text-sm text-slate-500 mt-1">
+          </Typography>
+          <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 0.5 }}>
             {tab === 'active'
               ? 'Remote connections will appear here when active'
               : 'Past sessions will be listed here'}
-          </p>
-        </div>
+          </Typography>
+        </Box>
       ) : (
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {displaySessions.map((session) => {
             const isHost = session.hostId === device?.id
             const otherName = isHost ? session.clientName : session.hostName
+            const isActive = session.status === 'active'
 
             return (
-              <div
+              <Card
                 key={session.id}
-                className={`rounded-xl border p-4 ${
-                  session.status === 'active'
-                    ? 'border-brand-500/30 bg-brand-500/5'
-                    : 'border-slate-800 bg-slate-900'
-                }`}
+                sx={isActive ? { border: '1px solid rgba(255,255,255,0.12)' } : {}}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-                      session.status === 'active' ? 'bg-brand-500/20' : 'bg-slate-800'
-                    }`}>
-                      <Monitor className={`h-5 w-5 ${session.status === 'active' ? 'text-brand-400' : 'text-slate-500'}`} />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-slate-100">{otherName}</p>
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                          session.status === 'active'
-                            ? 'bg-emerald-500/20 text-emerald-400'
-                            : session.status === 'terminated'
-                            ? 'bg-red-500/20 text-red-400'
-                            : 'bg-slate-700 text-slate-400'
-                        }`}>
-                          {session.status}
-                        </span>
-                        <span className="text-[10px] text-slate-500">
-                          {isHost ? '(incoming)' : '(outgoing)'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 mt-0.5">
-                        <span className="flex items-center gap-1 text-xs text-slate-500">
-                          <Clock className="h-3 w-3" />
-                          {new Date(session.startedAt).toLocaleString()}
-                        </span>
-                        <span className="text-xs text-slate-500">
-                          Duration: {formatDuration(session.durationSeconds, session.startedAt)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Box
+                        sx={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: 1,
+                          bgcolor: isActive ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Monitor size={20} style={{ color: isActive ? '#ccc' : '#555' }} />
+                      </Box>
+                      <Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.25 }}>
+                          <Typography variant="body2" fontWeight={500}>{otherName}</Typography>
+                          <Chip
+                            size="small"
+                            label={session.status}
+                            sx={{
+                              height: 18,
+                              fontSize: '0.5625rem',
+                              borderRadius: 0.5,
+                              bgcolor: isActive
+                                ? 'rgba(56,142,60,0.15)'
+                                : session.status === 'terminated'
+                                ? 'rgba(211,47,47,0.15)'
+                                : 'rgba(255,255,255,0.05)',
+                              color: isActive
+                                ? '#388e3c'
+                                : session.status === 'terminated'
+                                ? '#d32f2f'
+                                : '#777',
+                            }}
+                          />
+                          <Typography sx={{ fontSize: '0.5625rem', color: 'text.disabled' }}>
+                            {isHost ? '(incoming)' : '(outgoing)'}
+                          </Typography>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <Clock size={11} style={{ color: '#555' }} />
+                            <Typography sx={{ fontSize: '0.6875rem', color: 'text.disabled' }}>
+                              {new Date(session.startedAt).toLocaleString()}
+                            </Typography>
+                          </Box>
+                          <Typography sx={{ fontSize: '0.6875rem', color: 'text.disabled' }}>
+                            Duration: {formatDuration(session.durationSeconds, session.startedAt)}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Box>
 
-                  {session.status === 'active' && isHost && (
-                    <button
-                      onClick={() => endSession(session.id)}
-                      disabled={ending === session.id}
-                      className="flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-500 transition-colors disabled:opacity-50"
-                    >
-                      {ending === session.id ? (
-                        <div className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                      ) : (
-                        <Square className="h-3 w-3" />
-                      )}
-                      Disconnect Now
-                    </button>
-                  )}
-                </div>
-              </div>
+                    {isActive && isHost && (
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="error"
+                        startIcon={<Square size={12} />}
+                        onClick={() => endSession(session.id)}
+                        disabled={ending === session.id}
+                        sx={{ fontSize: '0.6875rem', flexShrink: 0 }}
+                      >
+                        {ending === session.id ? 'Ending…' : 'Disconnect'}
+                      </Button>
+                    )}
+                  </Box>
+                </CardContent>
+              </Card>
             )
           })}
-        </div>
+        </Box>
       )}
-    </div>
+
+      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+    </Box>
   )
 }

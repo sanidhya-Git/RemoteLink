@@ -1,4 +1,10 @@
 import { useEffect, useState } from 'react'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import Button from '@mui/material/Button'
+import Alert from '@mui/material/Alert'
 import { ShieldCheck, Trash2, RefreshCw, Monitor, AlertTriangle } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useApi } from '../hooks/useApi'
@@ -28,9 +34,7 @@ export default function AuthorizedDevices() {
     setRevoking(id)
     try {
       const result = await api.revokeAuthorization(id)
-      if (result.success) {
-        setAuthorizedDevices(authorizedDevices.filter((d) => d.id !== id))
-      }
+      if (result.success) setAuthorizedDevices(authorizedDevices.filter((d) => d.id !== id))
     } finally {
       setRevoking(null)
     }
@@ -40,10 +44,7 @@ export default function AuthorizedDevices() {
     setRevokingAll(true)
     try {
       const result = await api.revokeAll()
-      if (result.success) {
-        setAuthorizedDevices([])
-        setShowRevokeAll(false)
-      }
+      if (result.success) { setAuthorizedDevices([]); setShowRevokeAll(false) }
     } finally {
       setRevokingAll(false)
     }
@@ -53,160 +54,204 @@ export default function AuthorizedDevices() {
   const revokedDevices = authorizedDevices.filter((d) => !d.isActive)
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-slate-100">Authorized Devices</h1>
-          <p className="text-sm text-slate-400">Devices with saved access to this computer</p>
-        </div>
-        <div className="flex gap-2">
-          <button
+    <Box sx={{ p: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+        <Box>
+          <Typography variant="h6" fontWeight={700}>Authorized Devices</Typography>
+          <Typography variant="caption" color="text.secondary">
+            Devices with saved access to this computer
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button
+            size="small"
+            variant="outlined"
             onClick={load}
             disabled={loading}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-400 hover:bg-slate-700 transition-colors"
+            startIcon={<RefreshCw size={13} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />}
+            sx={{ borderColor: '#2a2a2a', color: 'text.secondary', fontSize: '0.75rem' }}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
-          </button>
+          </Button>
           {activeDevices.length > 0 && (
-            <button
+            <Button
+              size="small"
+              variant="outlined"
               onClick={() => setShowRevokeAll(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/20 transition-colors"
+              startIcon={<Trash2 size={13} />}
+              sx={{ borderColor: 'rgba(211,47,47,0.4)', color: 'error.main', '&:hover': { borderColor: 'error.main', bgcolor: 'rgba(211,47,47,0.05)' } }}
             >
-              <Trash2 className="h-3.5 w-3.5" />
               Revoke All
-            </button>
+            </Button>
           )}
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {showRevokeAll && (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4">
-          <div className="flex gap-3">
-            <AlertTriangle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-red-300">Revoke all device access?</p>
-              <p className="text-xs text-red-400/80 mt-1">
-                This will immediately terminate all active sessions and prevent future reconnections.
-              </p>
-              <div className="mt-3 flex gap-2">
-                <button
-                  onClick={revokeAll}
-                  disabled={revokingAll}
-                  className="flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-500 transition-colors disabled:opacity-50"
-                >
-                  {revokingAll && <div className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />}
-                  {revokingAll ? 'Revoking...' : 'Revoke All Access'}
-                </button>
-                <button
-                  onClick={() => setShowRevokeAll(false)}
-                  className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs text-slate-400 hover:bg-slate-700 transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <Alert
+          severity="error"
+          icon={<AlertTriangle size={18} />}
+          sx={{ mb: 2, bgcolor: 'rgba(211,47,47,0.08)', border: '1px solid rgba(211,47,47,0.3)', color: '#f44336' }}
+          action={
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+              <Button
+                size="small"
+                variant="contained"
+                color="error"
+                onClick={revokeAll}
+                disabled={revokingAll}
+                sx={{ fontSize: '0.6875rem' }}
+              >
+                {revokingAll ? 'Revoking…' : 'Revoke All Access'}
+              </Button>
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => setShowRevokeAll(false)}
+                sx={{ borderColor: '#2a2a2a', color: 'text.secondary', fontSize: '0.6875rem' }}
+              >
+                Cancel
+              </Button>
+            </Box>
+          }
+        >
+          <Typography variant="body2" fontWeight={600} sx={{ mb: 0.5 }}>Revoke all device access?</Typography>
+          <Typography variant="caption">
+            This will immediately terminate all active sessions and prevent future reconnections.
+          </Typography>
+        </Alert>
       )}
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-        </div>
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+          <Box
+            sx={{
+              width: 32,
+              height: 32,
+              border: '2px solid #2a2a2a',
+              borderTopColor: '#fff',
+              borderRadius: '50%',
+              animation: 'spin 0.8s linear infinite',
+            }}
+          />
+        </Box>
       ) : activeDevices.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900 p-12 text-center">
-          <ShieldCheck className="h-12 w-12 text-slate-600 mx-auto mb-3" />
-          <p className="font-medium text-slate-400">No authorized devices</p>
-          <p className="text-sm text-slate-500 mt-1">
+        <Box
+          sx={{
+            border: '1px dashed #2a2a2a',
+            borderRadius: 2,
+            p: 8,
+            textAlign: 'center',
+          }}
+        >
+          <ShieldCheck size={48} style={{ color: '#333', marginBottom: 12 }} />
+          <Typography variant="body2" color="text.secondary" fontWeight={500}>No authorized devices</Typography>
+          <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 0.5 }}>
             Devices will appear here when you approve a connection with "Remember this device"
-          </p>
-        </div>
+          </Typography>
+        </Box>
       ) : (
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {activeDevices.map((device) => (
-            <div
-              key={device.id}
-              className="rounded-xl border border-slate-800 bg-slate-900 p-4"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-500/20">
-                    <Monitor className="h-5 w-5 text-brand-400" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-slate-100">{device.clientName}</p>
-                    <p className="text-xs text-slate-500">
-                      {device.clientId.slice(0, 8)}...
-                    </p>
-                  </div>
-                </div>
+            <Card key={device.id}>
+              <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Box
+                      sx={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 1,
+                        bgcolor: 'rgba(255,255,255,0.05)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Monitor size={20} style={{ color: '#888' }} />
+                    </Box>
+                    <Box>
+                      <Typography variant="body2" fontWeight={500}>{device.clientName}</Typography>
+                      <Typography variant="caption" color="text.secondary">{device.clientId.slice(0, 8)}…</Typography>
+                    </Box>
+                  </Box>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={() => revoke(device.id)}
+                    disabled={revoking === device.id}
+                    startIcon={<Trash2 size={12} />}
+                    sx={{ borderColor: 'rgba(211,47,47,0.3)', color: 'error.main', fontSize: '0.6875rem', '&:hover': { borderColor: 'error.main', bgcolor: 'rgba(211,47,47,0.05)' } }}
+                  >
+                    {revoking === device.id ? 'Revoking…' : 'Revoke'}
+                  </Button>
+                </Box>
 
-                <button
-                  onClick={() => revoke(device.id)}
-                  disabled={revoking === device.id}
-                  className="flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/20 transition-colors disabled:opacity-50"
+                <Box
+                  sx={{
+                    display: 'flex',
+                    gap: 2,
+                    pt: 1.5,
+                    borderTop: '1px solid #1e1e1e',
+                  }}
                 >
-                  {revoking === device.id ? (
-                    <div className="h-3 w-3 animate-spin rounded-full border-2 border-red-400 border-t-transparent" />
-                  ) : (
-                    <Trash2 className="h-3 w-3" />
-                  )}
-                  Revoke Access
-                </button>
-              </div>
-
-              <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-800 pt-3">
-                <div>
-                  <p className="text-[10px] text-slate-500">Authorized</p>
-                  <p className="text-xs text-slate-300">
-                    {new Date(device.createdAt).toLocaleDateString()}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-slate-500">Last Connected</p>
-                  <p className="text-xs text-slate-300">
-                    {device.lastConnectedAt
-                      ? new Date(device.lastConnectedAt).toLocaleDateString()
-                      : 'Never'}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-slate-500">Status</p>
-                  <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
-                    <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    Active
-                  </span>
-                </div>
-              </div>
-            </div>
+                  {[
+                    { label: 'Authorized', value: new Date(device.createdAt).toLocaleDateString() },
+                    { label: 'Last Connected', value: device.lastConnectedAt ? new Date(device.lastConnectedAt).toLocaleDateString() : 'Never' },
+                    { label: 'Status', value: 'Active', isStatus: true },
+                  ].map(({ label, value, isStatus }) => (
+                    <Box key={label}>
+                      <Typography sx={{ fontSize: '0.625rem', color: 'text.disabled' }}>{label}</Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{ color: isStatus ? '#388e3c' : 'text.primary', fontWeight: isStatus ? 500 : 400 }}
+                      >
+                        {value}
+                      </Typography>
+                    </Box>
+                  ))}
+                </Box>
+              </CardContent>
+            </Card>
           ))}
-        </div>
+        </Box>
       )}
 
       {revokedDevices.length > 0 && (
-        <div>
-          <h2 className="mb-3 text-sm font-medium text-slate-500">Revoked Devices</h2>
-          <div className="space-y-2">
+        <Box sx={{ mt: 3 }}>
+          <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mb: 1.5, fontWeight: 500 }}>
+            Revoked Devices
+          </Typography>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {revokedDevices.map((device) => (
-              <div
+              <Box
                 key={device.id}
-                className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 opacity-60"
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  p: 1.5,
+                  border: '1px solid #1a1a1a',
+                  borderRadius: 1,
+                  opacity: 0.5,
+                }}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Monitor className="h-4 w-4 text-slate-500" />
-                    <span className="text-sm text-slate-400 line-through">{device.clientName}</span>
-                  </div>
-                  <span className="text-xs text-slate-600">
-                    Revoked {device.revokedAt ? new Date(device.revokedAt).toLocaleDateString() : ''}
-                  </span>
-                </div>
-              </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Monitor size={15} style={{ color: '#555' }} />
+                  <Typography variant="caption" sx={{ textDecoration: 'line-through', color: 'text.secondary' }}>
+                    {device.clientName}
+                  </Typography>
+                </Box>
+                <Typography sx={{ fontSize: '0.625rem', color: 'text.disabled' }}>
+                  Revoked {device.revokedAt ? new Date(device.revokedAt).toLocaleDateString() : ''}
+                </Typography>
+              </Box>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
-    </div>
+
+      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+    </Box>
   )
 }

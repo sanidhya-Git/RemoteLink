@@ -1,14 +1,18 @@
 import { useState } from 'react'
-import { Monitor, Save, CheckCircle2 } from 'lucide-react'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import Button from '@mui/material/Button'
+import TextField from '@mui/material/TextField'
+import { Monitor, CheckCircle2 } from 'lucide-react'
 import { useStore } from '@renderer/store/useStore'
 import { useApi } from '@renderer/hooks/useApi'
 
 export default function Settings() {
   const { settings, setSettings, device } = useStore()
   const api = useApi()
-  const [form, setForm] = useState({
-    deviceName: device?.name || '',
-  })
+  const [form, setForm] = useState({ deviceName: device?.name || '' })
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -16,11 +20,9 @@ export default function Settings() {
     setSaving(true)
     try {
       setSettings({ deviceName: form.deviceName })
-
       if (form.deviceName !== device?.name) {
         await api.updateMe({ name: form.deviceName })
       }
-
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } finally {
@@ -29,51 +31,37 @@ export default function Settings() {
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-100">Settings</h1>
-        <p className="text-sm text-slate-400">Configure RemoteLink</p>
-      </div>
+    <Box sx={{ p: 3 }}>
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="h6" fontWeight={700}>Settings</Typography>
+        <Typography variant="caption" color="text.secondary">Configure RemoteLink</Typography>
+      </Box>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 space-y-4">
-        <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-          <Monitor className="h-4 w-4 text-brand-400" />
-          Device
-        </h2>
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Device Name</label>
-          <input
+      <Card sx={{ mb: 3 }}>
+        <CardContent sx={{ p: 2.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+            <Monitor size={15} style={{ color: '#888' }} />
+            <Typography variant="body2" fontWeight={600}>Device</Typography>
+          </Box>
+          <TextField
+            label="Device Name"
             value={form.deviceName}
             onChange={(e) => setForm((f) => ({ ...f, deviceName: e.target.value }))}
-            className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-slate-100 focus:border-brand-500 focus:outline-none"
+            fullWidth
           />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
-      <div className="flex justify-end">
-        <button
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Button
+          variant="contained"
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-500 transition-colors disabled:opacity-50"
+          startIcon={saved ? <CheckCircle2 size={16} /> : undefined}
         >
-          {saved ? (
-            <>
-              <CheckCircle2 className="h-4 w-4" />
-              Saved!
-            </>
-          ) : saving ? (
-            <>
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              Saving...
-            </>
-          ) : (
-            <>
-              <Save className="h-4 w-4" />
-              Save Settings
-            </>
-          )}
-        </button>
-      </div>
-    </div>
+          {saved ? 'Saved!' : saving ? 'Saving…' : 'Save Settings'}
+        </Button>
+      </Box>
+    </Box>
   )
 }

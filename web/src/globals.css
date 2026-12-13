@@ -1,37 +1,17 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+*, *::before, *::after {
+  box-sizing: border-box;
+}
 
-@layer base {
-  * {
-    @apply box-border;
-  }
+html {
+  height: 100%;
+}
 
-  html {
-    @apply h-full;
-  }
+body {
+  height: 100%;
+  margin: 0;
+  background: #000;
+}
 
-  body {
-    @apply h-full bg-slate-950;
-  }
-
-  #root {
-    @apply h-full;
-  }
-
-  ::-webkit-scrollbar {
-    @apply w-1.5;
-  }
-
-  ::-webkit-scrollbar-track {
-    @apply bg-slate-900;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply bg-slate-600 rounded-full;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-slate-500;
-  }
+#root {
+  height: 100%;
 }

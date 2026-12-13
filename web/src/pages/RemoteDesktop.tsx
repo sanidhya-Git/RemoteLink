@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
 import { MonitorOff, Wifi, WifiOff, AlertCircle, Loader2 } from 'lucide-react'
 import { useStore } from '@renderer/store/useStore'
 import { createPeer } from '@renderer/lib/webrtc'
@@ -156,7 +159,6 @@ export default function RemoteDesktop() {
       }
     }
 
-    // Web is always the client role — post ready and wait for host's offer
     postSignal('ready', '{}').then(() => {
       pollRef.current = setInterval(async () => {
         if (!mounted) return
@@ -202,49 +204,101 @@ export default function RemoteDesktop() {
 
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-950 p-6">
-        <AlertCircle className="h-12 w-12 text-red-400" />
-        <p className="font-semibold text-slate-200">Connection failed</p>
-        <p className="max-w-sm text-center text-sm text-slate-400">{error}</p>
-        <button onClick={() => navigate('/', { replace: true })}
-          className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 transition-colors">
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: '100vh',
+          gap: 2,
+          p: 3,
+          bgcolor: 'background.default',
+        }}
+      >
+        <AlertCircle size={48} style={{ color: '#d32f2f' }} />
+        <Typography variant="subtitle1" fontWeight={600}>Connection failed</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', maxWidth: 320 }}>
+          {error}
+        </Typography>
+        <Button variant="contained" onClick={() => navigate('/', { replace: true })}>
           Back to Dashboard
-        </button>
-      </div>
+        </Button>
+      </Box>
     )
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black">
-      <div className="flex flex-shrink-0 items-center justify-between border-b border-white/10 bg-slate-900/90 px-4 py-2 backdrop-blur">
-        <div className="flex items-center gap-2.5">
+    <Box sx={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column', bgcolor: '#000' }}>
+      {/* Top bar */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexShrink: 0,
+          px: 2,
+          py: 1,
+          bgcolor: 'rgba(15,15,15,0.95)',
+          borderBottom: '1px solid #1e1e1e',
+          backdropFilter: 'blur(8px)',
+        }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {connState === 'connected' ? (
-            <Wifi className="h-4 w-4 text-emerald-400" />
+            <Wifi size={15} style={{ color: '#388e3c' }} />
           ) : connState === 'connecting' ? (
-            <Loader2 className="h-4 w-4 animate-spin text-brand-400" />
+            <Loader2 size={15} style={{ color: '#888', animation: 'spin 1s linear infinite' }} />
           ) : (
-            <WifiOff className="h-4 w-4 text-red-400" />
+            <WifiOff size={15} style={{ color: '#d32f2f' }} />
           )}
-          <span className="text-sm font-medium text-slate-200">Remote desktop</span>
-          <span className="text-xs text-slate-500">
-            {connState === 'connected' ? `• Live ${fmt(elapsed)}` : connState === 'connecting' ? '• Connecting…' : '• Session ended'}
-          </span>
-        </div>
-        <button onClick={disconnect}
-          className="flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-500 transition-colors">
-          <MonitorOff className="h-3.5 w-3.5" />
+          <Typography variant="body2" fontWeight={500}>Remote Desktop</Typography>
+          <Typography variant="caption" color="text.secondary">
+            {connState === 'connected'
+              ? `· Live ${fmt(elapsed)}`
+              : connState === 'connecting'
+              ? '· Connecting…'
+              : '· Session ended'}
+          </Typography>
+        </Box>
+        <Button
+          variant="contained"
+          color="error"
+          size="small"
+          startIcon={<MonitorOff size={14} />}
+          onClick={disconnect}
+          sx={{ fontSize: '0.75rem' }}
+        >
           Disconnect
-        </button>
-      </div>
+        </Button>
+      </Box>
 
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-black">
-        <video
+      {/* Video area */}
+      <Box
+        sx={{
+          position: 'relative',
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+          bgcolor: '#000',
+        }}
+      >
+        <Box
+          component="video"
           ref={videoRef}
           autoPlay
           playsInline
           muted
           tabIndex={0}
-          className="h-full w-full cursor-crosshair object-contain focus:outline-none"
+          sx={{
+            height: '100%',
+            width: '100%',
+            objectFit: 'contain',
+            cursor: 'crosshair',
+            outline: 'none',
+          }}
           onMouseMove={onMouseMove}
           onMouseDown={onMouseDown}
           onMouseUp={onMouseUp}
@@ -253,7 +307,9 @@ export default function RemoteDesktop() {
           onWheel={onWheel}
           onContextMenu={(e) => e.preventDefault()}
         />
-      </div>
-    </div>
+      </Box>
+
+      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+    </Box>
   )
 }

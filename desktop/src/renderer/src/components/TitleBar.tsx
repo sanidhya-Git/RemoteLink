@@ -1,3 +1,5 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import { Minus, Square, X, Wifi, WifiOff } from 'lucide-react'
 import { useStore } from '../store/useStore'
 
@@ -5,52 +7,109 @@ export default function TitleBar() {
   const { isConnectedToServer, pendingRequests } = useStore()
 
   return (
-    <div className="drag-region flex h-9 items-center justify-between bg-slate-900 border-b border-slate-800 px-3 select-none">
-      <div className="flex items-center gap-2 no-drag">
-        <div className="flex h-5 w-5 items-center justify-center rounded-sm bg-brand-600">
-          <span className="text-xs font-bold text-white">R</span>
-        </div>
-        <span className="text-xs font-semibold text-slate-300">RemoteLink</span>
+    <Box
+      className="drag-region"
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        height: 36,
+        bgcolor: 'background.paper',
+        borderBottom: '1px solid',
+        borderColor: 'divider',
+        px: 1.5,
+        flexShrink: 0,
+      }}
+    >
+      {/* Left: logo + app name */}
+      <Box className="no-drag" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box
+          sx={{
+            width: 20,
+            height: 20,
+            bgcolor: '#fff',
+            borderRadius: 0.5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Typography sx={{ fontSize: '0.625rem', fontWeight: 700, color: '#000', lineHeight: 1 }}>
+            R
+          </Typography>
+        </Box>
+        <Typography sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'text.primary' }}>
+          RemoteLink
+        </Typography>
         {pendingRequests.length > 0 && (
-          <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+          <Box
+            sx={{
+              bgcolor: '#f57c00',
+              color: '#fff',
+              borderRadius: '50%',
+              width: 16,
+              height: 16,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '0.5rem',
+              fontWeight: 700,
+            }}
+          >
             {pendingRequests.length}
-          </span>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-1.5">
-          {isConnectedToServer ? (
-            <Wifi className="h-3 w-3 text-emerald-400" />
-          ) : (
-            <WifiOff className="h-3 w-3 text-red-400" />
-          )}
-          <span className="text-[10px] text-slate-500">
+      {/* Right: connection status + window controls */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          {isConnectedToServer
+            ? <Wifi size={11} style={{ color: '#388e3c' }} />
+            : <WifiOff size={11} style={{ color: '#d32f2f' }} />}
+          <Typography sx={{ fontSize: '0.625rem', color: 'text.disabled' }}>
             {isConnectedToServer ? 'Connected' : 'Offline'}
-          </span>
-        </div>
+          </Typography>
+        </Box>
 
-        <div className="no-drag flex items-center">
-          <button
+        <Box className="no-drag" sx={{ display: 'flex' }}>
+          <Box
+            component="button"
             onClick={() => window.api.window.minimize()}
-            className="flex h-9 w-10 items-center justify-center text-slate-500 hover:bg-slate-800 hover:text-slate-300 transition-colors"
+            sx={btnSx}
           >
-            <Minus className="h-3 w-3" />
-          </button>
-          <button
+            <Minus size={11} />
+          </Box>
+          <Box
+            component="button"
             onClick={() => window.api.window.maximize()}
-            className="flex h-9 w-10 items-center justify-center text-slate-500 hover:bg-slate-800 hover:text-slate-300 transition-colors"
+            sx={btnSx}
           >
-            <Square className="h-3 w-3" />
-          </button>
-          <button
+            <Square size={11} />
+          </Box>
+          <Box
+            component="button"
             onClick={() => window.api.window.close()}
-            className="flex h-9 w-10 items-center justify-center text-slate-500 hover:bg-red-600 hover:text-white transition-colors"
+            sx={{ ...btnSx, '&:hover': { bgcolor: '#d32f2f', color: '#fff' } }}
           >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-    </div>
+            <X size={12} />
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   )
 }
+
+const btnSx = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 40,
+  height: 36,
+  border: 'none',
+  background: 'transparent',
+  cursor: 'pointer',
+  color: '#555',
+  transition: 'background 0.15s, color 0.15s',
+  '&:hover': { bgcolor: 'rgba(255,255,255,0.08)', color: '#ccc' },
+} as const

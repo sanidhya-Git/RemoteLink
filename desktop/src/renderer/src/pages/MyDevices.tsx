@@ -1,4 +1,11 @@
 import { useEffect, useState } from 'react'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import Button from '@mui/material/Button'
+import Grid from '@mui/material/Grid'
+import LinearProgress from '@mui/material/LinearProgress'
 import { Monitor, RefreshCw, Copy, Hash } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { useApi } from '../hooks/useApi'
@@ -9,22 +16,18 @@ export default function MyDevices() {
   const api = useApi()
   const [pairingCode, setPairingCode] = useState<GeneratePairingCodeResponse | null>(null)
   const [timeLeft, setTimeLeft] = useState(0)
+  const [totalTime, setTotalTime] = useState(0)
   const [generating, setGenerating] = useState(false)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     if (!pairingCode) return
-
     const expiry = new Date(pairingCode.expiresAt).getTime()
     const tick = setInterval(() => {
       const remaining = Math.max(0, Math.round((expiry - Date.now()) / 1000))
       setTimeLeft(remaining)
-      if (remaining === 0) {
-        setPairingCode(null)
-        clearInterval(tick)
-      }
+      if (remaining === 0) { setPairingCode(null); clearInterval(tick) }
     }, 1000)
-
     return () => clearInterval(tick)
   }, [pairingCode])
 
@@ -33,9 +36,12 @@ export default function MyDevices() {
     try {
       const result = await api.generatePairingCode()
       if (result.success && result.data) {
-        setPairingCode(result.data as GeneratePairingCodeResponse)
-        const expiry = new Date((result.data as GeneratePairingCodeResponse).expiresAt).getTime()
-        setTimeLeft(Math.round((expiry - Date.now()) / 1000))
+        const data = result.data as GeneratePairingCodeResponse
+        setPairingCode(data)
+        const expiry = new Date(data.expiresAt).getTime()
+        const secs = Math.round((expiry - Date.now()) / 1000)
+        setTimeLeft(secs)
+        setTotalTime(secs)
       }
     } finally {
       setGenerating(false)
@@ -51,129 +57,167 @@ export default function MyDevices() {
   }
 
   function formatTime(s: number) {
-    const m = Math.floor(s / 60)
-    const sec = s % 60
-    return `${m}:${sec.toString().padStart(2, '0')}`
+    return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`
   }
 
-  const progressPct = pairingCode
-    ? (timeLeft / ((new Date(pairingCode.expiresAt).getTime() - Date.now() + timeLeft * 1000) / 1000)) * 100
-    : 0
+  const progressPct = totalTime > 0 ? (timeLeft / totalTime) * 100 : 0
 
   return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-100">My Devices</h1>
-        <p className="text-sm text-slate-400">Manage this device and generate pairing codes</p>
-      </div>
+    <Box sx={{ p: 3 }}>
+      <Box sx={{ mb: 3 }}>
+        <Typography variant="h6" fontWeight={700}>My Devices</Typography>
+        <Typography variant="caption" color="text.secondary">
+          Manage this device and generate pairing codes
+        </Typography>
+      </Box>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-        <div className="flex items-center gap-4 mb-5">
-          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-brand-500/20">
-            <Monitor className="h-7 w-7 text-brand-400" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-slate-100">{device?.name}</h2>
-            <p className="text-sm text-slate-400">{device?.platform} · Registered</p>
-          </div>
-        </div>
+      {/* Device info card */}
+      <Card sx={{ mb: 2 }}>
+        <CardContent sx={{ p: 2.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2.5 }}>
+            <Box
+              sx={{
+                width: 52,
+                height: 52,
+                borderRadius: 2,
+                bgcolor: 'rgba(255,255,255,0.06)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Monitor size={26} style={{ color: '#888' }} />
+            </Box>
+            <Box>
+              <Typography variant="subtitle1" fontWeight={600}>{device?.name}</Typography>
+              <Typography variant="caption" color="text.secondary">{device?.platform} · Registered</Typography>
+            </Box>
+          </Box>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-lg bg-slate-800 p-3">
-            <p className="text-xs text-slate-500 mb-1">Device ID</p>
-            <p className="text-sm font-mono font-medium text-slate-200 truncate">{device?.id.slice(0, 12)}...</p>
-          </div>
-          <div className="rounded-lg bg-slate-800 p-3">
-            <p className="text-xs text-slate-500 mb-1">Platform</p>
-            <p className="text-sm font-medium text-slate-200 capitalize">{device?.platform}</p>
-          </div>
-          <div className="rounded-lg bg-slate-800 p-3">
-            <p className="text-xs text-slate-500 mb-1">Registered</p>
-            <p className="text-sm text-slate-200">
-              {device?.createdAt ? new Date(device.createdAt).toLocaleDateString() : '—'}
-            </p>
-          </div>
-          <div className="rounded-lg bg-slate-800 p-3">
-            <p className="text-xs text-slate-500 mb-1">Last Active</p>
-            <p className="text-sm text-slate-200">
-              {device?.lastSeenAt ? new Date(device.lastSeenAt).toLocaleDateString() : 'Just now'}
-            </p>
-          </div>
-        </div>
-      </div>
+          <Grid container spacing={1.5}>
+            {[
+              { label: 'Device ID', value: `${device?.id.slice(0, 12)}…`, mono: true },
+              { label: 'Platform', value: device?.platform ?? '—' },
+              { label: 'Registered', value: device?.createdAt ? new Date(device.createdAt).toLocaleDateString() : '—' },
+              { label: 'Last Active', value: device?.lastSeenAt ? new Date(device.lastSeenAt).toLocaleDateString() : 'Just now' },
+            ].map(({ label, value, mono }) => (
+              <Grid item xs={6} key={label}>
+                <Box sx={{ bgcolor: 'rgba(255,255,255,0.03)', borderRadius: 1, p: 1.25, border: '1px solid #1e1e1e' }}>
+                  <Typography sx={{ fontSize: '0.625rem', color: 'text.disabled', mb: 0.25 }}>{label}</Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ fontFamily: mono ? 'monospace' : undefined, fontWeight: 500, color: 'text.primary' }}
+                  >
+                    {value}
+                  </Typography>
+                </Box>
+              </Grid>
+            ))}
+          </Grid>
+        </CardContent>
+      </Card>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-200">Pairing Code</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Generate a 6-digit code for another PC to connect
-            </p>
-          </div>
-          <Hash className="h-5 w-5 text-slate-500" />
-        </div>
+      {/* Pairing code card */}
+      <Card>
+        <CardContent sx={{ p: 2.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+            <Box>
+              <Typography variant="body2" fontWeight={600}>Pairing Code</Typography>
+              <Typography variant="caption" color="text.secondary">
+                Generate a 6-digit code for another PC to connect
+              </Typography>
+            </Box>
+            <Hash size={18} style={{ color: '#444' }} />
+          </Box>
 
-        {pairingCode ? (
-          <div className="space-y-4">
-            <div className="rounded-xl bg-slate-800 p-6 text-center">
-              <div className="text-5xl font-mono font-bold tracking-[0.3em] text-slate-100">
-                {pairingCode.code}
-              </div>
-              <p className="mt-3 text-sm text-slate-400">
-                Share this code with the person who wants to connect
-              </p>
-            </div>
+          {pairingCode ? (
+            <Box>
+              <Box
+                sx={{
+                  bgcolor: 'rgba(255,255,255,0.03)',
+                  border: '1px solid #2a2a2a',
+                  borderRadius: 2,
+                  p: 3,
+                  textAlign: 'center',
+                  mb: 2,
+                }}
+              >
+                <Typography
+                  sx={{
+                    fontFamily: 'monospace',
+                    fontSize: '2.5rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.3em',
+                    lineHeight: 1,
+                  }}
+                >
+                  {pairingCode.code}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                  Share this code with the person who wants to connect
+                </Typography>
+              </Box>
 
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-xs text-slate-500">
-                <span>Expires in</span>
-                <span className={timeLeft < 60 ? 'text-red-400 font-medium' : ''}>
-                  {formatTime(timeLeft)}
-                </span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-slate-700">
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    timeLeft < 60 ? 'bg-red-500' : 'bg-brand-500'
-                  }`}
-                  style={{ width: `${Math.max(0, progressPct)}%` }}
+              <Box sx={{ mb: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
+                  <Typography variant="caption" color="text.secondary">Expires in</Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: timeLeft < 60 ? 'error.main' : 'text.secondary', fontWeight: timeLeft < 60 ? 600 : 400 }}
+                  >
+                    {formatTime(timeLeft)}
+                  </Typography>
+                </Box>
+                <LinearProgress
+                  variant="determinate"
+                  value={progressPct}
+                  sx={{
+                    height: 4,
+                    borderRadius: 2,
+                    bgcolor: '#1e1e1e',
+                    '& .MuiLinearProgress-bar': {
+                      bgcolor: timeLeft < 60 ? 'error.main' : '#fff',
+                      borderRadius: 2,
+                    },
+                  }}
                 />
-              </div>
-            </div>
+              </Box>
 
-            <div className="flex gap-2">
-              <button
-                onClick={copyCode}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 py-2.5 text-sm text-slate-300 hover:bg-slate-700 transition-colors"
-              >
-                <Copy className="h-4 w-4" />
-                {copied ? 'Copied!' : 'Copy Code'}
-              </button>
-              <button
-                onClick={generateCode}
-                disabled={generating}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-brand-600 py-2.5 text-sm font-medium text-white hover:bg-brand-500 transition-colors disabled:opacity-50"
-              >
-                <RefreshCw className={`h-4 w-4 ${generating ? 'animate-spin' : ''}`} />
-                New Code
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            onClick={generateCode}
-            disabled={generating}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-3 text-sm font-medium text-white hover:bg-brand-500 transition-colors disabled:opacity-50"
-          >
-            {generating ? (
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            ) : (
-              <Hash className="h-4 w-4" />
-            )}
-            {generating ? 'Generating...' : 'Generate Pairing Code'}
-          </button>
-        )}
-      </div>
-    </div>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Button
+                  variant="outlined"
+                  startIcon={<Copy size={14} />}
+                  onClick={copyCode}
+                  fullWidth
+                  sx={{ borderColor: '#2a2a2a', color: 'text.secondary' }}
+                >
+                  {copied ? 'Copied!' : 'Copy Code'}
+                </Button>
+                <Button
+                  variant="contained"
+                  startIcon={<RefreshCw size={14} />}
+                  onClick={generateCode}
+                  disabled={generating}
+                  fullWidth
+                >
+                  New Code
+                </Button>
+              </Box>
+            </Box>
+          ) : (
+            <Button
+              variant="contained"
+              fullWidth
+              size="large"
+              startIcon={generating ? undefined : <Hash size={16} />}
+              onClick={generateCode}
+              disabled={generating}
+            >
+              {generating ? 'Generating…' : 'Generate Pairing Code'}
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+    </Box>
   )
 }
