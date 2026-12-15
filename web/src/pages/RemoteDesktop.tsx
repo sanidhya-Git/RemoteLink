@@ -32,6 +32,8 @@ export default function RemoteDesktop() {
   const iceQueueRef = useRef<RTCIceCandidateInit[]>([])
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
   const [connState, setConnState] = useState<ConnState>('connecting')
   const [error, setError] = useState<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
@@ -133,14 +135,36 @@ export default function RemoteDesktop() {
       const s = peer.connectionState
       if (s === 'connected') {
         setConnState('connected')
+        if (timeoutRef.current) { clearTimeout(timeoutRef.current); timeoutRef.current = null }
         if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
       } else if (s === 'disconnected') setConnState('disconnected')
       else if (s === 'failed') setConnState('failed')
     }
 
-    peer.ontrack = ({ streams }) => {
+    // Fallback: iceConnectionState reaches 'connected' before connectionState sometimes
+    peer.oniceconnectionstatechange = () => {
+      if (!mounted) return
+      const s = peer.iceConnectionState
+      if (s === 'connected' || s === 'completed') {
+        setConnState('connected')
+        if (timeoutRef.current) { clearTimeout(timeoutRef.current); timeoutRef.current = null }
+        if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
+      } else if (s === 'failed') {
+        setConnState('failed')
+      }
+    }
+
+    peer.ontrack = (event) => {
       if (!mounted || !videoRef.current) return
-      videoRef.current.srcObject = streams[0] ?? null
+      // Use streams[0] if available; otherwise build a MediaStream from the track directly
+      const stream = event.streams[0] ?? (() => {
+        const s = new MediaStream()
+        s.addTrack(event.track)
+        return s
+      })()
+      videoRef.current.srcObject = stream
+      // Explicitly call play() — setting srcObject alone doesn't always trigger autoplay
+      videoRef.current.play().catch(() => {})
     }
 
     peer.ondatachannel = ({ channel }) => {
@@ -158,6 +182,17 @@ export default function RemoteDesktop() {
         postSignal('ice', JSON.stringify({ candidate: candidate.candidate, sdpMid: candidate.sdpMid, sdpMLineIndex: candidate.sdpMLineIndex }))
       }
     }
+
+    // Timeout: if no stream arrives in 30s, show a helpful error
+    timeoutRef.current = setTimeout(() => {
+      if (mounted && videoRef.current && !videoRef.current.srcObject) {
+        setError(
+          'No stream received from host after 30 seconds. ' +
+          'Make sure the Electron host app is running and approved the connection. ' +
+          'If both devices are on different networks, a TURN server is required.'
+        )
+      }
+    }, 30000)
 
     postSignal('ready', '{}').then(() => {
       pollRef.current = setInterval(async () => {
@@ -192,6 +227,7 @@ export default function RemoteDesktop() {
     return () => {
       mounted = false
       if (pollRef.current) clearInterval(pollRef.current)
+      if (timeoutRef.current) clearTimeout(timeoutRef.current)
       peer.close()
     }
   }, [sessionId])
@@ -296,7 +332,7 @@ export default function RemoteDesktop() {
             height: '100%',
             width: '100%',
             objectFit: 'contain',
-            cursor: 'crosshair',
+            cursor: connState === 'connected' ? 'crosshair' : 'default',
             outline: 'none',
           }}
           onMouseMove={onMouseMove}
@@ -307,6 +343,56 @@ export default function RemoteDesktop() {
           onWheel={onWheel}
           onContextMenu={(e) => e.preventDefault()}
         />
+
+        {/* Overlay shown while not yet streaming */}
+        {connState !== 'connected' && (
+          <Box
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              bgcolor: '#000',
+              gap: 2,
+            }}
+          >
+            {connState === 'connecting' ? (
+              <>
+                <Box
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    border: '3px solid #222',
+                    borderTopColor: '#fff',
+                    borderRadius: '50%',
+                    animation: 'spin 0.9s linear infinite',
+                  }}
+                />
+                <Box sx={{ textAlign: 'center' }}>
+                  <Typography variant="body2" fontWeight={500} sx={{ mb: 0.5 }}>
+                    Waiting for host…
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    The host must be running the RemoteLink desktop app
+                  </Typography>
+                </Box>
+              </>
+            ) : (
+              <>
+                <WifiOff size={40} style={{ color: '#555' }} />
+                <Typography variant="body2" color="text.secondary">
+                  {connState === 'disconnected' ? 'Host disconnected' : 'Connection failed'}
+                </Typography>
+                <Button variant="outlined" size="small" onClick={disconnect}
+                  sx={{ borderColor: '#333', color: 'text.secondary' }}>
+                  Back
+                </Button>
+              </>
+            )}
+          </Box>
+        )}
       </Box>
 
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
