@@ -5,6 +5,7 @@ import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
 import Grid from '@mui/material/Grid'
 import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
 import Chip from '@mui/material/Chip'
 import { Monitor, Activity, Shield, Clock, AlertCircle, RefreshCw } from 'lucide-react'
 import { useStore } from '../store/useStore'
@@ -48,20 +49,20 @@ export default function Dashboard() {
   ]
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 2, sm: 3 } }}>
       {/* Page header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-        <Box>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 3, gap: 1 }}>
+        <Box sx={{ minWidth: 0 }}>
           <Typography variant="h6" fontWeight={700}>Dashboard</Typography>
           <Typography variant="caption" color="text.secondary">
             Welcome back,{' '}
             <Box component="span" sx={{ color: 'text.primary' }}>{device?.name}</Box>
           </Typography>
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
           <Chip
             size="small"
-            label={isConnectedToServer ? 'Server Connected' : 'Server Offline'}
+            label={isConnectedToServer ? 'Connected' : 'Offline'}
             sx={{
               bgcolor: isConnectedToServer ? 'rgba(56,142,60,0.12)' : 'rgba(211,47,47,0.12)',
               color: isConnectedToServer ? '#388e3c' : '#d32f2f',
@@ -81,10 +82,18 @@ export default function Dashboard() {
                 style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }}
               />
             }
-            sx={{ borderColor: '#2a2a2a', color: 'text.secondary', fontSize: '0.75rem' }}
+            sx={{ borderColor: '#2a2a2a', color: 'text.secondary', fontSize: '0.75rem', display: { xs: 'none', sm: 'inline-flex' } }}
           >
             Refresh
           </Button>
+          <IconButton
+            size="small"
+            onClick={load}
+            disabled={loading}
+            sx={{ display: { xs: 'inline-flex', sm: 'none' }, color: 'text.secondary' }}
+          >
+            <RefreshCw size={15} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
+          </IconButton>
         </Box>
       </Box>
 

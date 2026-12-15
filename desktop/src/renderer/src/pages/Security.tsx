@@ -58,7 +58,7 @@ export default function Security() {
   }
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 2, sm: 3 } }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h6" fontWeight={700}>Security</Typography>
         <Typography variant="caption" color="text.secondary">Control access and review activity</Typography>
@@ -78,6 +78,7 @@ export default function Security() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: 1,
               p: 2,
               borderRadius: 1,
               border: '1px solid #2a2a2a',
@@ -85,7 +86,7 @@ export default function Security() {
               mb: unattendedAccess ? 1.5 : 0,
             }}
           >
-            <Box>
+            <Box sx={{ minWidth: 0 }}>
               <Typography variant="body2" fontWeight={500}>Unattended Access</Typography>
               <Typography variant="caption" color="text.secondary">
                 Allow authorized devices to connect without your approval

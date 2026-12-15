@@ -60,8 +60,8 @@ export default function ActiveSessions() {
   const historyCount = allSessions.filter((s) => s.status !== 'active').length
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+    <Box sx={{ p: { xs: 2, sm: 3 } }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 3, gap: 1 }}>
         <Box>
           <Typography variant="h6" fontWeight={700}>Sessions</Typography>
           <Typography variant="caption" color="text.secondary">
@@ -179,8 +179,8 @@ export default function ActiveSessions() {
                 sx={isActive ? { border: '1px solid rgba(255,255,255,0.12)' } : {}}
               >
                 <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: 1 }}>
                       <Box
                         sx={{
                           width: 40,
@@ -220,7 +220,7 @@ export default function ActiveSessions() {
                             {isHost ? '(incoming)' : '(outgoing)'}
                           </Typography>
                         </Box>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                             <Clock size={11} style={{ color: '#555' }} />
                             <Typography sx={{ fontSize: '0.6875rem', color: 'text.disabled' }}>
@@ -228,7 +228,7 @@ export default function ActiveSessions() {
                             </Typography>
                           </Box>
                           <Typography sx={{ fontSize: '0.6875rem', color: 'text.disabled' }}>
-                            Duration: {formatDuration(session.durationSeconds, session.startedAt)}
+                            {formatDuration(session.durationSeconds, session.startedAt)}
                           </Typography>
                         </Box>
                       </Box>

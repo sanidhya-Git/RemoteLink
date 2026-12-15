@@ -85,7 +85,7 @@ export default function Connect() {
   }
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 2, sm: 3 } }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h6" fontWeight={700}>Connect to PC</Typography>
         <Typography variant="caption" color="text.secondary">
@@ -140,7 +140,7 @@ export default function Connect() {
                     px: 2,
                     py: 1.5,
                     fontFamily: 'monospace',
-                    fontSize: '2.25rem',
+                    fontSize: { xs: '1.75rem', sm: '2.25rem' },
                     fontWeight: 700,
                     letterSpacing: '0.4em',
                     color: 'text.primary',

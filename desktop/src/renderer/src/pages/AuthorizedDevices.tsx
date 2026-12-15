@@ -54,15 +54,15 @@ export default function AuthorizedDevices() {
   const revokedDevices = authorizedDevices.filter((d) => !d.isActive)
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-        <Box>
+    <Box sx={{ p: { xs: 2, sm: 3 } }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 3, gap: 1 }}>
+        <Box sx={{ minWidth: 0 }}>
           <Typography variant="h6" fontWeight={700}>Authorized Devices</Typography>
           <Typography variant="caption" color="text.secondary">
             Devices with saved access to this computer
           </Typography>
         </Box>
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ display: 'flex', gap: 1, flexShrink: 0 }}>
           <Button
             size="small"
             variant="outlined"

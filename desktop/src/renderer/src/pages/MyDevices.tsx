@@ -63,7 +63,7 @@ export default function MyDevices() {
   const progressPct = totalTime > 0 ? (timeLeft / totalTime) * 100 : 0
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 2, sm: 3 } }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h6" fontWeight={700}>My Devices</Typography>
         <Typography variant="caption" color="text.secondary">
@@ -145,7 +145,7 @@ export default function MyDevices() {
                 <Typography
                   sx={{
                     fontFamily: 'monospace',
-                    fontSize: '2.5rem',
+                    fontSize: { xs: '1.75rem', sm: '2.5rem' },
                     fontWeight: 700,
                     letterSpacing: '0.3em',
                     lineHeight: 1,

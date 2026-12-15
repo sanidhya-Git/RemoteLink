@@ -31,7 +31,7 @@ export default function Settings() {
   }
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 2, sm: 3 } }}>
       <Box sx={{ mb: 3 }}>
         <Typography variant="h6" fontWeight={700}>Settings</Typography>
         <Typography variant="caption" color="text.secondary">Configure RemoteLink</Typography>
