@@ -242,11 +242,13 @@ export default function RemoteDesktop() {
     return (
       <Box
         sx={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 1400,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          minHeight: '100vh',
           gap: 2,
           p: 3,
           bgcolor: 'background.default',
@@ -265,7 +267,7 @@ export default function RemoteDesktop() {
   }
 
   return (
-    <Box sx={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column', bgcolor: '#000' }}>
+    <Box sx={{ position: 'fixed', inset: 0, zIndex: 1400, display: 'flex', flexDirection: 'column', bgcolor: '#000' }}>
       {/* Top bar */}
       <Box
         sx={{
